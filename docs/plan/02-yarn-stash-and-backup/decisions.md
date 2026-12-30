@@ -39,3 +39,18 @@ both `Planning` and `Stash` modes (`P1`), and switching between all three modes 
 `currentStep` and `locked`.
 
 *Pruned:* embedding stash CRUD or backup forms inside the Active Knitting workspace.
+
+## D4: Cycle 04 visual & input polish notes (`P7`–`P8`) folded back before Cycle 05 (2026-12-30)
+
+Cycle 04 (`source_commit` `d0132345d53329700b0e6a7da6c463137f129ce6`) passed **`18/18`**
+under independent different-model black-box grading (`harness/cycles/04/scores.json`).
+Two minor non-blocking polish items surfaced during independent grading and Contact Sheet
+review are folded back into `docs/plan/01-raglan-companion/ticket-02-planning-and-active-companion.md`
+before Cycle 05 while keeping the 18-item checklist denominator fixed:
+
+- **P7:** Maintain clear horizontal separation between the `R Sleeve` label and the
+  vertical `Length 28 cm (107 rows)` dimension line in the Flat Front garment view.
+- **P8:** Ensure rapid sequential edits across `Main`, `Stripe`, and `Trim` on-hand gram
+  inputs commit every role cleanly without an in-flight sync dropping or reverting an
+  earlier field's edit.
+

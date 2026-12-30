@@ -48,9 +48,14 @@ Cites: `docs/plan/01-raglan-companion/plan.md`, `docs/plan/01-raglan-companion/s
 4. **Derived views & accessibility:**
    - Garment Flat Front View with high-contrast dual-tone active-row indicator (`≥3:1` on
      Main, Stripe, and Trim), collision-free Guides toggle (with `R Sleeve` / `L Sleeve`
-     labels placed cleanly outside the outer edges of the knitted sleeves and toggled
-     with `Guides`, `P2`), and aligned sleeves. Hide the `Guides` control whenever the
-     `Row-by-Row Log` tab is active (`P4`).
+     labels placed cleanly outside the outer edges of the knitted sleeves with clear visual
+     separation from both the sleeve fabric AND the vertical `Length 28 cm (107 rows)`
+     dimension line, toggled with `Guides`, `P2`/`P7`), and aligned sleeves. Hide the
+     `Guides` control whenever the `Row-by-Row Log` tab is active (`P4`).
+   - In-place gram inputs across `Main`, `Stripe`, and `Trim` preserve focus while typing
+     and commit every edited role cleanly even when multiple gram fields are updated in
+     rapid back-to-back sequence without an earlier field being dropped or overwritten by
+     a subsequent sync (`P8`).
    - Row-by-Row Log with section jump buttons covering all 9 sections (`Neck`, `Yoke
      Flat`, `Yoke Round`, `Body`, `Hem`, `Left Sleeve`, `Left Cuff`, `Right Sleeve`,
      `Right Cuff`) and verified scroll-into-view that places the target step visibly

@@ -1,0 +1,26 @@
+{
+  "cycle": "04",
+  "date": "2026-12-30",
+  "slices": [
+    "01-raglan-companion",
+    "02-yarn-stash-and-backup"
+  ],
+  "source_commit": "d0132345d53329700b0e6a7da6c463137f129ce6",
+  "controller_commit": "d13c1f02ff31802fc49f6c8d18695c00b058f4f8",
+  "builder_model": "inherit (clean-room Cycle 04)",
+  "grader_model": "flash",
+  "gate": {
+    "verify_sh": "pass",
+    "unit_tests": "7/7 Node spec & API tests + headless Chromium desktop & mobile E2E (18 items + P1-P6)",
+    "boot_poll": "2/20",
+    "domain_probe": "pass (233 steps, 22124 stitches)"
+  },
+  "score": {
+    "passed": 18,
+    "total": 18,
+    "failed_items": [],
+    "shared_vs_cycle_03": "12/12 -> 12/12 (0 repaired, 0 regressed; +6 Slice 02 items added, 6/6 pass)",
+    "perceptual_checks": "P1-P6 all pass + Slice 02 Contact Sheet captured"
+  },
+  "acceptance": "pending-operator-review"
+}

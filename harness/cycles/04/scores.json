@@ -1,0 +1,148 @@
+{
+ "items": [
+  {
+   "id": "01-001",
+   "name": "Default Lille Stribe 6m configuration produces 233 steps with exact milestone stitch counts",
+   "rule": "Top-down raglan construction derives all 233 steps and milestone stitch counts from configuration",
+   "source": "docs/plan/01-raglan-companion/spec.feature:11",
+   "verdict": "pass",
+   "evidence": "233 steps verified; milestones 82->138(7 inc)->242(20 inc)->146->132, sleeves 55->47(4 dec)->40; errors=[]"
+  },
+  {
+   "id": "01-002",
+   "name": "Transition steps raise color and needle alerts with bilingual instructions and phase breakdowns",
+   "rule": "Top-down raglan construction derives all 233 steps and milestone stitch counts from configuration",
+   "source": "docs/plan/01-raglan-companion/spec.feature:24",
+   "verdict": "pass",
+   "evidence": "Step 6 alerts (Color change, 3 mm), EN+SE instructions, 5 yoke sections (15/11/30/11/15) verified in API & UI; errors=[]"
+  },
+  {
+   "id": "01-003",
+   "name": "Changing stripe rhythm recalculates stripe counts while keeping both sleeves aligned to the body split",
+   "rule": "Periodic stripe rhythm aligns sleeves to the underarm split and validates clean endings",
+   "source": "docs/plan/01-raglan-companion/spec.feature:34",
+   "verdict": "pass",
+   "evidence": "6/2 updated stripe counts (yoke=5, body=7, sleeve=7; stripe sts 3500->5172) and aligned steps 47, 108, 171 (yellow, cyclePos=1); errors=[]"
+  },
+  {
+   "id": "01-004",
+   "name": "Clean-ending validation distinguishes passing main-color endings from stripe-against-trim warnings",
+   "rule": "Periodic stripe rhythm aligns sleeves to the underarm split and validates clean endings",
+   "source": "docs/plan/01-raglan-companion/spec.feature:41",
+   "verdict": "pass",
+   "evidence": "10/2 body(56) & sleeves(58) pass on Main; 8/2 warns sleeves end on Stripe; no bogus ±2 advice; errors=[]"
+  },
+  {
+   "id": "01-005",
+   "name": "Default 10/2 timeline calculates exact stitch-summed yarn requirements and discloses meterage calibration",
+   "rule": "Yarn budget sums every simulated stitch into meters, grams, coverage, and three-tier status",
+   "source": "docs/plan/01-raglan-companion/spec.feature:52",
+   "verdict": "pass",
+   "evidence": "10/2 exact budget verified (Main 17154/266m/63.3g/69.6g, Stripe 3500/54m/12.9g/14.2g, Trim 1470/22m/5.3g/5.8g, total 22124/81.5g, 4.2 m/g disclosed); errors=[]"
+  },
+  {
+   "id": "01-006",
+   "name": "Stash gram updates classify Pass, Tight, and Short accurately with intuitive coverage and stable input focus",
+   "rule": "Yarn budget sums every simulated stitch into meters, grams, coverage, and three-tier status",
+   "source": "docs/plan/01-raglan-companion/spec.feature:62",
+   "verdict": "pass",
+   "evidence": "Main 80g=Pass, Stripe 13.5g=Tight, Trim 10g=Pass & 0g=Short by 5.3g (0%), input focus preserved; errors=[]"
+  },
+  {
+   "id": "01-007",
+   "name": "Planning Mode previews the full finished garment without altering the saved active row step",
+   "rule": "Planning Mode and Active Knitting Mode separate stripe preview from locked sofa stepping",
+   "source": "docs/plan/01-raglan-companion/spec.feature:73",
+   "verdict": "pass",
+   "evidence": "Planning Mode previews 6/2 garment, hides lock toggle (P1) & active controls, preserves active step 25; errors=[]"
+  },
+  {
+   "id": "01-008",
+   "name": "Active Knitting Mode starts locked against accidental touches while keeping single-step controls active",
+   "rule": "Planning Mode and Active Knitting Mode separate stripe preview from locked sofa stepping",
+   "source": "docs/plan/01-raglan-companion/spec.feature:80",
+   "verdict": "pass",
+   "evidence": "Starts locked at step 1; scrubber/play/reset/finish/log-jumps disabled; +/- active with 0px vertical shift (137.625==137.625); errors=[]"
+  },
+  {
+   "id": "01-009",
+   "name": "Destructive jumps require confirmation or undo and playback pauses cleanly at step 233",
+   "rule": "Planning Mode and Active Knitting Mode separate stripe preview from locked sofa stepping",
+   "source": "docs/plan/01-raglan-companion/spec.feature:88",
+   "verdict": "pass",
+   "evidence": "Reset/Finish require confirm; confirm & undo never stack (P3); Undo restores/dismisses/auto-clears; Play at 233 stays at 233; errors=[]"
+  },
+  {
+   "id": "01-010",
+   "name": "Stepping and section jumps keep all derived views synchronized and cover every section",
+   "rule": "One timeline drives garment view, inspector, and row-by-row log with validated persistence",
+   "source": "docs/plan/01-raglan-companion/spec.feature:98",
+   "verdict": "pass",
+   "evidence": "All 9 section jumps land visibly in log viewport, Guides hidden in Log (P4), views synced at step 171; errors=[]"
+  },
+  {
+   "id": "01-011",
+   "name": "Session state persists across reloads and rejects or clamps invalid inputs safely",
+   "rule": "One timeline drives garment view, inspector, and row-by-row log with validated persistence",
+   "source": "docs/plan/01-raglan-companion/spec.feature:106",
+   "verdict": "pass",
+   "evidence": "Reload preserved step 12, 8/2, 75g; invalid inputs (stripeRows=0->400, step=999->400, grams=-5->400) safely rejected/clamped without NaN/blank inspector; errors=[]"
+  },
+  {
+   "id": "01-012",
+   "name": "Controls expose accessible names and states and the active-row marker stands out on every yarn color",
+   "rule": "Interactive controls are programmatically accessible and visually legible",
+   "source": "docs/plan/01-raglan-companion/spec.feature:116",
+   "verdict": "pass",
+   "evidence": "A11y names/roles verified; P2 guides toggle (on=5, off=0); marker={'Trim': {'maxRatio': 5.54, 'ratios': [('stroke', '#1F1A17', 3.11), ('stroke', '#FFFFFF', 5.54), ('stroke', '#FFFFFF', 5.54), ('fill', '#1F1A17', 3.11), ('stroke', '#FFFFFF', 5.54), ('fill', '#1F1A17', 3.11)]}, 'Main': {'maxRatio': 13.76, 'ratios': [('stroke', '#1F1A17', 13.76), ('stroke', '#FFFFFF', 1.25), ('stroke', '#FFFFFF', 1.25), ('fill', '#1F1A17', 13.76), ('stroke', '#FFFFFF', 1.25), ('fill', '#1F1A17', 13.76)]}, 'Stripe': {'maxRatio': 9.78, 'ratios': [('stroke', '#1F1A17', 9.78), ('stroke', '#FFFFFF', 1.76), ('stroke', '#FFFFFF', 1.76), ('fill', '#1F1A17', 9.78), ('stroke', '#FFFFFF', 1.76), ('fill', '#1F1A17', 9.78)]}}; P5={'trimRect': {'top': 519.15625, 'bottom': 634.40625}, 'vh': 800, 'docOverflow': False}; P6_plan={'scrollW': 390, 'clientW': 390, 'overflow': False, 'orphanUnits': []}; P6_act={'scrollW': 390, 'clientW': 390, 'overflow': False, 'btnNextBottom': 555}; errors=[]"
+  },
+  {
+   "id": "02-001",
+   "name": "Seeded 36-entry Nordic yarn stash loads with exact confidence counts and supports filtering",
+   "rule": "The home yarn stash captures incomplete identification honestly with live derived metrics",
+   "source": "docs/plan/02-yarn-stash-and-backup/spec.feature:9",
+   "verdict": "pass",
+   "evidence": "Seeded 36 entries / 39 skeins (5/2/5/24), Obscured filter=['YRN-12', 'YRN-19', 'YRN-24', 'YRN-29', 'YRN-31'], Sunday search=['YRN-04', 'YRN-05', 'YRN-13'] (note YRN-13 mentions 'Sunday' in seeded notes); errors=[]"
+  },
+  {
+   "id": "02-002",
+   "name": "Adding an unlabeled yarn and identifying an obscured entry via the Nordic catalog persists across reloads",
+   "rule": "The home yarn stash captures incomplete identification honestly with live derived metrics",
+   "source": "docs/plan/02-yarn-stash-and-backup/spec.feature:19",
+   "verdict": "pass",
+   "evidence": "Added YRN-37 (37 entries, 41 skeins), confirmed YRN-12 (2.00 m/g, 21 sts x 28 rows, confirmed=6, obscured=4), persisted across reload, negatives rejected (400/400); errors=[]"
+  },
+  {
+   "id": "02-003",
+   "name": "Linking verified stash yarns to budget roles applies actual meterage and reports gauge compatibility",
+   "rule": "Stash-linked project budgets use verified meterage and flag gauge or weight gaps honestly",
+   "source": "docs/plan/02-yarn-stash-and-backup/spec.feature:32",
+   "verdict": "pass",
+   "evidence": "YRN-05 linked to Stripe (4.70 m/g, 50g, gauge match); YRN-02 linked to Trim (2.00 m/g, 11g, gauge mismatch warning 21 sts/4.0 mm vs 28 sts/3.0 mm); errors=[]"
+  },
+  {
+   "id": "02-004",
+   "name": "Linking an unlabeled unweighed stash entry warns instead of fabricating weight and allows unlinking",
+   "rule": "Stash-linked project budgets use verified meterage and flag gauge or weight gaps honestly",
+   "source": "docs/plan/02-yarn-stash-and-backup/spec.feature:40",
+   "verdict": "pass",
+   "evidence": "YRN-16 warns unverified + 4.2 m/g fallback, manual input editable without focus loss, unlink restores manual 4.2 m/g; errors=[]"
+  },
+  {
+   "id": "02-005",
+   "name": "Exporting and importing a workspace snapshot restores knitting progress and stash edits across reloads",
+   "rule": "Portable workspace snapshots preserve knitting progress and stash atomically with corruption safety",
+   "source": "docs/plan/02-yarn-stash-and-backup/spec.feature:51",
+   "verdict": "pass",
+   "evidence": "Exported snapshot restored step 18, 8/2, YRN-05->Stripe, YRN-37 across mutations and reload; errors=[]"
+  },
+  {
+   "id": "02-006",
+   "name": "Invalid snapshot files are rejected cleanly and Stash mode never disrupts Active Knitting ergonomics",
+   "rule": "Portable workspace snapshots preserve knitting progress and stash atomically with corruption safety",
+   "source": "docs/plan/02-yarn-stash-and-backup/spec.feature:61",
+   "verdict": "pass",
+   "evidence": "Lock hidden in Stash, malformed/bad-schema snapshot rejected (400), step 12 & 36 entries intact, lock visible & engaged on return; errors=[]"
+  }
+ ]
+}

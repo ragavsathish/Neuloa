@@ -1,0 +1,79 @@
+{
+ "items": [
+  {
+   "id": "01-001",
+   "name": "Default Lille Stribe 6m configuration produces 233 steps with exact milestone stitch counts",
+   "rule": "Top-down raglan construction derives all 233 steps and milestone stitch counts from configuration",
+   "source": "docs/plan/01-raglan-companion/spec.feature:11"
+  },
+  {
+   "id": "01-002",
+   "name": "Transition steps raise color and needle alerts with bilingual instructions and phase breakdowns",
+   "rule": "Top-down raglan construction derives all 233 steps and milestone stitch counts from configuration",
+   "source": "docs/plan/01-raglan-companion/spec.feature:24"
+  },
+  {
+   "id": "01-003",
+   "name": "Changing stripe rhythm recalculates stripe counts while keeping both sleeves aligned to the body split",
+   "rule": "Periodic stripe rhythm aligns sleeves to the underarm split and validates clean endings",
+   "source": "docs/plan/01-raglan-companion/spec.feature:34"
+  },
+  {
+   "id": "01-004",
+   "name": "Clean-ending validation distinguishes passing main-color endings from stripe-against-trim warnings",
+   "rule": "Periodic stripe rhythm aligns sleeves to the underarm split and validates clean endings",
+   "source": "docs/plan/01-raglan-companion/spec.feature:41"
+  },
+  {
+   "id": "01-005",
+   "name": "Default 10/2 timeline calculates exact stitch-summed yarn requirements and discloses meterage calibration",
+   "rule": "Yarn budget sums every simulated stitch into meters, grams, coverage, and three-tier status",
+   "source": "docs/plan/01-raglan-companion/spec.feature:52"
+  },
+  {
+   "id": "01-006",
+   "name": "Stash gram updates classify Pass, Tight, and Short accurately with intuitive coverage and stable input focus",
+   "rule": "Yarn budget sums every simulated stitch into meters, grams, coverage, and three-tier status",
+   "source": "docs/plan/01-raglan-companion/spec.feature:62"
+  },
+  {
+   "id": "01-007",
+   "name": "Planning Mode previews the full finished garment without altering the saved active row step",
+   "rule": "Planning Mode and Active Knitting Mode separate stripe preview from locked sofa stepping",
+   "source": "docs/plan/01-raglan-companion/spec.feature:73"
+  },
+  {
+   "id": "01-008",
+   "name": "Active Knitting Mode starts locked against accidental touches while keeping single-step controls active",
+   "rule": "Planning Mode and Active Knitting Mode separate stripe preview from locked sofa stepping",
+   "source": "docs/plan/01-raglan-companion/spec.feature:80"
+  },
+  {
+   "id": "01-009",
+   "name": "Destructive jumps require confirmation or undo and playback pauses cleanly at step 233",
+   "rule": "Planning Mode and Active Knitting Mode separate stripe preview from locked sofa stepping",
+   "source": "docs/plan/01-raglan-companion/spec.feature:88"
+  },
+  {
+   "id": "01-010",
+   "name": "Stepping and section jumps keep all derived views synchronized and cover every section",
+   "rule": "One timeline drives garment view, inspector, and row-by-row log with validated persistence",
+   "source": "docs/plan/01-raglan-companion/spec.feature:98"
+  },
+  {
+   "id": "01-011",
+   "name": "Session state persists across reloads and rejects or clamps invalid inputs safely",
+   "rule": "One timeline drives garment view, inspector, and row-by-row log with validated persistence",
+   "source": "docs/plan/01-raglan-companion/spec.feature:106"
+  },
+  {
+   "id": "01-012",
+   "name": "Controls expose accessible names and states and the active-row marker stands out on every yarn color",
+   "rule": "Interactive controls are programmatically accessible and visually legible",
+   "source": "docs/plan/01-raglan-companion/spec.feature:116"
+  }
+ ],
+ "counts": {
+  "total": 12
+ }
+}

@@ -1,0 +1,151 @@
+# Problem statements and tensions
+
+Unresolved domain ambiguities, contradictions between captured sources, and scoping
+trade-offs tracked before and across slices.
+
+Cites: `docs/wiki/index.md`, `docs/wow/discovery.md` §2, `docs/wow/from-prototype.md`.
+
+---
+
+## Q1: Hardcoded *Lille Stribe* 6m preset vs. parametric multi-size / custom-gauge engine
+
+**Status:** RESOLVED (2026-12-30, operator decision → `docs/plan/01-raglan-companion/decisions.md` D1)
+
+**Resolution.** Slice 01 reproduces *Lille Stribe* 6m through a **data-driven pattern
+configuration** so the pinned prototype serves as an exact numerical oracle (`233` steps,
+`22,124` stitches, `~81.5 g`), while fixing the verified UX defects (`UX-01`–`UX-21`).
+Parametric multi-size and custom-gauge generation moves to Slice 02.
+
+[^q1-proto]: `raw/sources/2026-12-30-lille-stribe-6m-prototype.html`, lines 350–372.
+[^q1-survey]: `raw/sources/2026-12-30-open-source-knitting-simulator-repositories.md`, § "Parametric Raglan Generators..." and § "Capability Gaps...".
+
+---
+
+## Q2: Bridging skein-counted / unlabeled yarn stash with gram-based yarn budgeting
+
+**Status:** OPEN (deferred to Slice 02 per D1; Slice 01 discloses `4.2 m/g` calibration explicitly)
+
+**Context.** In the captured yarn stash inventory (`36` entries / `39` skeins), `24`
+entries are unlabeled (`67%`), `5` have obscured labels, and quantities are tracked in
+estimated skeins/balls—with exact gram weights and meterages unknown (`TBD` or `—`) for
+most entries.[^q2-stash] By contrast, the prototype's Yarn Budget Calculator requires
+numeric `On hand (g)` per color role and assumes `4.2 m/g` (Filcolana Arwetta).[^q2-proto]
+Meanwhile, the 7 verified yarns in the stash span `2.00 m/g` (DROPS Karisma) to
+`4.70 m/g` (Sandnes Garn Sunday).[^q2-catalog]
+
+**Options for Slice 02:**
+1. Allow both manual gram entry and stash-linked assignment (pulling known yarn meterage
+   `m/g` and flagging unweighed/unlabeled entries).
+2. Require weighing unlabeled balls into grams before linking to a project budget.
+
+[^q2-stash]: `raw/sources/2026-12-21-yarn-stash-inventory.md`, § "Sheet: Summary & Sources" → "Summary Metrics" and § "Sheet: Yarn Inventory".
+[^q2-proto]: `raw/sources/2026-12-30-lille-stribe-6m-prototype.html`, lines 346, 385–389, 1230–1275.
+[^q2-catalog]: `raw/sources/2026-12-21-yarn-stash-inventory.md`, § "Sheet: Summary & Sources" → "Verified Yarn Reference Table".
+
+---
+
+## Q3: Fixed meters-per-stitch constants vs. gauge- and yarn-weight-scaled consumption
+
+**Status:** OPEN (Slice 01 retains prototype constants `0.0155` / `0.0150 m/st` at `4.2 m/g` with explicit disclosure; generalization deferred to Slice 02)
+
+**Context.** The prototype estimates yarn length using two fixed constants calibrated for
+fingering-weight yarn at `28 sts × 36 rows / 10 cm` (`0.0155 m/st` stockinette on `3 mm`,
+`0.0150 m/st` rolled edge on `2.5 mm`).[^q3-proto] Those constants under-predict heavier
+DK/Worsted yarns in the stash (such as DROPS Karisma at `21 sts × 28 rows / 10 cm` on
+`4.0 mm`).[^q3-stash]
+
+[^q3-proto]: `raw/sources/2026-12-30-lille-stribe-6m-prototype.html`, lines 346–348, 710–718.
+[^q3-stash]: `raw/sources/2026-12-21-yarn-stash-inventory.md`, § "Sheet: Summary & Sources" → "Verified Yarn Reference Table".
+
+---
+
+## Q4: Stitch-count accounting on decrease rounds (pre-decrease vs. post-decrease)
+
+**Status:** OPEN (Slice 01 matches prototype post-decrease `activeSts` for oracle parity; explicit `(startSts, delta, endSts)` billing policy open for Slice 02)
+
+**Context.** In the prototype's rolled hem (`Phase 5`, Round 1: `146 → 132 sts`), sleeve
+decrease rounds (`Phase 6`, `-2 sts`), and sleeve cuffs (`Phase 7`, Round 1: `47 → 40 sts`),
+`activeSts` records the post-decrease stitch count and feeds yarn math directly.[^q4-proto]
+
+[^q4-proto]: `raw/sources/2026-12-30-lille-stribe-6m-prototype.html`, lines 599–602, 633–650, 679–682, 710–715.
+
+---
+
+## Q5: Scope of colorwork beyond horizontal stripes
+
+**Status:** OPEN (Slice 01 stays focused on 3-role horizontal stripes; stranded/intarsia charts deferred)
+
+**Context.** The landscape survey compares horizontal stash-tuned stripes against stranded
+colorwork / Fair Isle chart editors.[^q5-survey] The prototype focuses on 3-role
+horizontal striping (`Main`, `Stripe`, `Trim`) with clean-ending validation and yarn-gram
+budgeting.[^q5-proto]
+
+[^q5-survey]: `raw/sources/2026-12-30-open-source-knitting-simulator-repositories.md`, § "Interactive Knitting Simulators and Visualizers" and § "Capability Gaps...".
+[^q5-proto]: `raw/sources/2026-12-30-lille-stribe-6m-prototype.html`, lines 338–343, 424–442.
+
+---
+
+## Q6: Multilingual pattern terminology (English, Swedish, Finnish, Norwegian)
+
+**Status:** OPEN (Slice 01 preserves EN + Filcolana SE instructions; configurable Nordic locale dictionary deferred to Slice 02)
+
+**Context.** The prototype displays English alongside Swedish pattern phrasing (`rm`,
+`am`, `ölh`, `ölv`, `ödhpt`, `vändmaska`),[^q6-proto] while the yarn stash spans Finnish
+retailers and Norwegian/Swedish yarn brands.[^q6-stash]
+
+[^q6-proto]: `raw/sources/2026-12-30-lille-stribe-6m-prototype.html`, lines 475–483; `raw/ux-goldens/2026-12-30-lille-stribe-desktop-lower.png`.
+[^q6-stash]: `raw/sources/2026-12-21-yarn-stash-inventory.md`, § "Sheet: Summary & Sources" → "Verified Yarn Reference Table".
+
+---
+
+## Q7: Clean-ending minimum row buffer & actionable round adjustment
+
+**Status:** OPEN (Slice 01 retains prototype's `lastColor == main` check for oracle parity while avoiding wrong hardcoded `±2` advice; configurable `≥2` main-row buffer and editable body/sleeve round counts deferred to Slice 02)
+
+**Context.** The usability audit (`UX-09`) found that default `10/2` and `6/2` end the
+Body on a 1-row Main sliver (`Row 1 of 10` immediately after a Blue stripe, right before
+the Red hem), built-in `8/2` fails on Sleeves, and the hardcoded `"adjust by ±2 rounds"`
+hint still lands on Blue for 7 valid slider settings.[^q7-audit]
+
+[^q7-audit]: `raw/sources/2026-12-30-usability-audit.md`, `UX-09` and §4 `Q7`.
+
+---
+
+## Q8: Planning Mode vs. Active Knitting Mode & comprehensive touch lock
+
+**Status:** RESOLVED (2026-12-30, operator decision → `docs/plan/01-raglan-companion/decisions.md` D2)
+
+**Resolution.** Slice 01 separates **Planning Mode** (full-garment stripe preview without
+altering active row progress, stripe ratio presets/sliders, clean-ending check, and
+in-place yarn budget editing) from **Active Knitting Mode** (compact header keeping the
+garment view, Current Row Inspector, and `−`/`+` steppers above the fold, with the lock
+disabling **all** pattern-mutating controls, scrubber, log jumps, and playback, and with
+explicit confirmation or undo guarding `Reset` and `Finish`).[^q8-audit]
+
+[^q8-audit]: `raw/sources/2026-12-30-usability-audit.md`, `UX-01`, `UX-03`, `UX-05`, `UX-06`, `UX-07`, `UX-12`, and §4 `Q8`.
+
+---
+
+## Q9: Canonical instruction model, dedicated Finishing phase, & GSR stitch accounting
+
+**Status:** OPEN (Slice 01 preserves 233-step oracle count while cleaning obvious omissions; dedicated step 234 Finishing phase and canonical multi-locale generator deferred to Slice 02)
+
+**Context.** The usability audit (`UX-11`, `UX-20`) found unreachable `finish` step code,
+EN vs. SE instruction discrepancies, and an ambiguous German short-row double-stitch
+resolution instruction on rolled hem and cuff rounds.[^q9-audit]
+
+[^q9-audit]: `raw/sources/2026-12-30-usability-audit.md`, `UX-11`, `UX-20`, and §4 `Q9`.
+
+---
+
+## Q10: Standalone persistence & offline resilience
+
+**Status:** RESOLVED FOR SLICE 01 (2026-12-30 → `docs/plan/01-raglan-companion/decisions.md` D3)
+
+**Resolution.** Slice 01 validates and clamps all restored state values on load, persists
+knitting progress (`currentStep`, lock state, mode, stripe ratio, and on-hand yarn
+weights) reliably across reloads, surfaces an explicit warning if persistence is
+unavailable, and runs self-contained with zero required third-party runtime dependencies
+so multi-day sofa or cabin knitting works offline.[^q10-audit]
+
+[^q10-audit]: `raw/sources/2026-12-30-usability-audit.md`, `UX-02`, `UX-20`, and §4 `Q10`.

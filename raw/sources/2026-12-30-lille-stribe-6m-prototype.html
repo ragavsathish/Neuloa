@@ -1,0 +1,1464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lille Stribe (Size 6m) — Top-Down Raglan Knitting Simulator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            serif: ['Playfair Display', 'Georgia', 'serif'],
+          },
+          colors: {
+            linen: '#FAF7F2',
+            parchment: '#F3EDE2',
+            oat: '#E5DCCB',
+            walnut: '#2B2520',
+            taupe: '#6D6155',
+            yarnYellow: '#F5E6A8',
+            yarnBlue: '#A8C8D8',
+            yarnRed: '#C82828',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #FAF7F2;
+      color: #2B2520;
+    }
+    input[type="range"] {
+      accent-color: #C82828;
+    }
+    input[type="range"]:disabled {
+      accent-color: #A89F91;
+      opacity: 0.45;
+      pointer-events: none;
+      cursor: not-allowed;
+    }
+    .canvas-bg {
+      background-color: #F6F0E6;
+      background-image: radial-gradient(#E2D7C5 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+    .log-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .log-scroll::-webkit-scrollbar-track {
+      background: #F3EDE2;
+      border-radius: 999px;
+    }
+    .log-scroll::-webkit-scrollbar-thumb {
+      background: #D2C5B0;
+      border-radius: 999px;
+    }
+    .tap-btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+  </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-white/95 backdrop-blur border-b border-oat sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-yarnRed/10 border border-yarnRed/25 flex items-center justify-center text-yarnRed font-serif font-bold text-lg shrink-0">
+          LS
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="font-serif font-bold text-lg sm:text-xl text-walnut leading-tight">Lille Stribe — Size 6m Simulator</h1>
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-parchment border border-oat text-walnut">6 mån / 68 cl</span>
+          </div>
+          <p class="text-xs text-taupe">Design: Rachel Søgaard (Filcolana) · Gauge 28 sts × 36 rows / 10 cm · 3 mm / 2.5 mm</p>
+        </div>
+      </div>
+
+      <!-- Quick Stripe Presets -->
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <span class="text-xs font-medium text-taupe mr-1 hidden sm:inline">Stripes:</span>
+        <button data-preset="10,2" class="preset-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-yarnRed bg-yarnRed text-white shadow-sm transition">10 / 2</button>
+        <button data-preset="8,2" class="preset-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-oat bg-linen hover:bg-parchment transition">8 / 2</button>
+        <button data-preset="6,2" class="preset-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-oat bg-linen hover:bg-parchment transition">6 / 2</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- TOP FULL-WIDTH PROGRESS SLIDER CARD (LOCKED BY DEFAULT) -->
+  <section class="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-4">
+    <div id="sliderBox" class="bg-white rounded-2xl border border-oat shadow-sm p-4 space-y-3 transition-colors">
+      <!-- Top Row: Phase Name, Step Counter & Prominent Lock Toggle -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="scrubberSectionLabel" class="text-sm sm:text-base font-bold text-walnut truncate">Phase 1 · Neckband (Flat · WS)</span>
+          <span id="lockBadgePill" class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-parchment text-taupe border border-oat shrink-0">Locked</span>
+        </div>
+
+        <div class="flex items-center gap-2.5 shrink-0">
+          <span id="scrubberCountLabel" class="text-xs sm:text-sm font-bold text-taupe">Step 1 / 233</span>
+          <button id="btnLockToggle" class="tap-btn px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition shadow-sm" title="Lock or unlock the row progress slider">
+            <span id="lockIcon">🔒</span>
+            <span id="lockLabel">Unlock Slider</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Full-Width Range Slider (disabled while locked) -->
+      <input id="rowScrubber" type="range" min="1" max="233" value="1" disabled class="w-full h-2.5 bg-oat rounded-lg cursor-pointer transition-opacity" />
+
+      <!-- Compact Bottom Row: Play/Pause, Reset, Finish + Lock Hint + Progress % -->
+      <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-taupe">
+        <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
+          <button id="btnPlay" class="tap-btn px-2.5 py-1 rounded-lg bg-linen hover:bg-parchment border border-oat text-[11px] font-semibold text-walnut transition flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed shrink-0" title="Unlock slider to use Play/Pause">
+            <span id="playIcon">▶</span>
+            <span id="playText">Play</span>
+          </button>
+          <button id="btnReset" class="tap-btn px-2 py-1 rounded-lg bg-linen hover:bg-parchment border border-oat text-[11px] font-semibold text-walnut transition disabled:opacity-40 disabled:cursor-not-allowed shrink-0" title="Unlock slider to reset to Step 1">
+            Reset
+          </button>
+          <button id="btnFinish" class="tap-btn px-2 py-1 rounded-lg bg-linen hover:bg-parchment border border-oat text-[11px] font-semibold text-walnut transition disabled:opacity-40 disabled:cursor-not-allowed shrink-0" title="Unlock slider to jump to Finish">
+            Finish
+          </button>
+          <span id="sliderHintText" class="truncate ml-1">🔒 Locked against accidental touches · Use − / + next to instructions</span>
+        </div>
+        <span id="progressPctLabel" class="font-bold text-walnut shrink-0">0%</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Workspace -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+    <!-- LEFT COLUMN: Flat Front View / Row-by-Row Log + Current Row Inspector -->
+    <section class="lg:col-span-7 xl:col-span-8 flex flex-col gap-4">
+
+      <!-- Main Display Card -->
+      <div class="bg-white rounded-2xl border border-oat shadow-sm overflow-hidden">
+        <!-- Top Bar: View Toggle & Guides -->
+        <div class="px-4 py-3 border-b border-oat/70 flex flex-wrap items-center justify-between gap-2">
+          <div class="inline-flex rounded-xl bg-parchment p-1 border border-oat/80">
+            <button id="tabCanvas" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-walnut shadow-sm transition">
+              Flat Front View
+            </button>
+            <button id="tabLog" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-taupe hover:text-walnut transition">
+              Row-by-Row Log
+            </button>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <span class="text-xs text-taupe hidden sm:inline">Chest 52 cm · Length 28 cm · Sleeve 17 cm</span>
+            <label id="overlayToggleWrap" class="inline-flex items-center gap-1.5 text-xs font-medium text-walnut cursor-pointer select-none">
+              <input id="toggleOverlay" type="checkbox" checked class="rounded border-oat text-yarnRed focus:ring-yarnRed" />
+              Guides
+            </label>
+          </div>
+        </div>
+
+        <!-- VIEW 1: HTML5 Canvas (Flat Front View) -->
+        <div id="viewCanvasWrap" class="canvas-bg relative w-full h-[360px] sm:h-[430px] lg:h-[460px] flex items-center justify-center">
+          <canvas id="sweaterCanvas" class="w-full h-full block"></canvas>
+        </div>
+
+        <!-- VIEW 2: Row-by-Row Log -->
+        <div id="viewLogWrap" class="hidden w-full h-[360px] sm:h-[430px] lg:h-[460px] flex flex-col bg-linen/40">
+          <div class="px-4 py-2 bg-parchment/70 border-b border-oat flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span id="logLockHint" class="font-semibold text-walnut">Slider is locked — unlock to jump by clicking a row</span>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button data-jump="neck" class="jump-btn px-2 py-1 rounded bg-white border border-oat hover:bg-parchment text-[11px] font-semibold">Neck</button>
+              <button data-jump="yokeFlat" class="jump-btn px-2 py-1 rounded bg-white border border-oat hover:bg-parchment text-[11px] font-semibold">Yoke Flat</button>
+              <button data-jump="yokeRound" class="jump-btn px-2 py-1 rounded bg-white border border-oat hover:bg-parchment text-[11px] font-semibold">Yoke Rnd</button>
+              <button data-jump="body" class="jump-btn px-2 py-1 rounded bg-white border border-oat hover:bg-parchment text-[11px] font-semibold">Body</button>
+              <button data-jump="hem" class="jump-btn px-2 py-1 rounded bg-white border border-oat hover:bg-parchment text-[11px] font-semibold">Hem</button>
+              <button data-jump="leftSleeve" class="jump-btn px-2 py-1 rounded bg-white border border-oat hover:bg-parchment text-[11px] font-semibold">Sleeves</button>
+            </div>
+          </div>
+          <div id="constructionLogList" class="log-scroll flex-1 overflow-y-auto divide-y divide-oat/60 px-2 py-1">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Current Row Inspector Card (Zero-Shift − / + Layout) -->
+      <div class="bg-white rounded-2xl border border-oat shadow-sm p-4 sm:p-5 space-y-3">
+        <!-- Fixed-Height Top Bar (36px) so Color/Needle Change badges NEVER push content down -->
+        <div class="h-9 flex items-center justify-between gap-2 pb-2 border-b border-oat/70 overflow-hidden">
+          <div class="flex items-center gap-2 min-w-0">
+            <span id="inspColorSwatch" class="w-5 h-5 rounded-md border border-black/20 shadow-inner inline-block shrink-0"></span>
+            <h2 class="font-serif font-bold text-sm sm:text-base text-walnut truncate leading-none" id="inspSectionTitle">Neckband (Halskant)</h2>
+            <span id="inspModeBadge" class="hidden sm:inline-block px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-parchment text-walnut border border-oat shrink-0">Flat · WS</span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <div id="inspAlerts" class="flex items-center gap-1 shrink-0"></div>
+            <span id="inspStepBadge" class="px-2 py-0.5 rounded-lg bg-linen border border-oat text-[11px] font-bold text-walnut shrink-0">Row 1 / 233</span>
+          </div>
+        </div>
+
+        <!-- Zero-Shift 2-Column Grid: Instruction (left, min-h 84px) + Fixed 48x48 − / + Buttons (top-right) -->
+        <div class="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+          <div class="min-h-[84px] min-w-0 space-y-1">
+            <div class="flex items-center gap-2 flex-wrap text-[11px] text-taupe">
+              <span id="inspStripePos" class="font-semibold text-walnut">Color C (Bright Red) · Row 1 of 5</span>
+              <span>·</span>
+              <span id="inspNeedleBadge" class="font-semibold text-walnut bg-parchment px-1.5 py-0.5 rounded">2.5 mm · Rev. Stockinette</span>
+            </div>
+            <p id="inspInstruction" class="text-sm sm:text-[15px] text-walnut font-semibold leading-snug"></p>
+            <p id="inspSwedish" class="text-xs text-taupe italic leading-snug"></p>
+          </div>
+
+          <!-- Fixed 48px × 48px − / + Controls, anchored top-right -->
+          <div class="flex items-center gap-2 shrink-0 self-start">
+            <button id="btnPrev" aria-label="Previous Row" title="Previous Row (←)"
+              class="tap-btn w-12 h-12 rounded-xl bg-linen hover:bg-parchment border border-oat text-walnut font-extrabold text-2xl shadow-sm transition flex items-center justify-center disabled:opacity-35 disabled:cursor-not-allowed">
+              −
+            </button>
+            <button id="btnNext" aria-label="Next Row" title="Next Row (→ or Space)"
+              class="tap-btn w-12 h-12 rounded-xl bg-yarnRed hover:bg-red-700 text-white font-extrabold text-2xl shadow-sm transition flex items-center justify-center disabled:opacity-35 disabled:cursor-not-allowed">
+              +
+            </button>
+          </div>
+        </div>
+
+        <!-- Stitch Breakdown Grid (placed below buttons so grid height changes never shift − / +) -->
+        <div id="inspBreakdownGrid" class="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-2 border-t border-oat/70">
+          <!-- Dynamically populated -->
+        </div>
+      </div>
+
+    </section>
+
+    <!-- RIGHT COLUMN: Stripe Ratio Controls + Ending Validator + Yarn Budget Calculator -->
+    <aside class="lg:col-span-5 xl:col-span-4 flex flex-col gap-4">
+
+      <!-- 1. Stripe Ratio Controls -->
+      <div class="bg-white rounded-2xl border border-oat shadow-sm p-4 sm:p-5 space-y-4">
+        <div class="flex items-center justify-between border-b border-oat/70 pb-2">
+          <h2 class="font-serif font-bold text-base text-walnut">1. Stripe Ratio Controls</h2>
+          <span id="stripeRatioBadge" class="px-2 py-0.5 rounded-md bg-yarnYellow/50 border border-oat text-xs font-bold text-walnut">10Y / 2B</span>
+        </div>
+
+        <!-- Color Swatches -->
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="p-2 rounded-xl bg-linen border border-oat/70">
+            <div class="w-full h-4 rounded-md border border-black/15 mb-1.5" style="background:#F5E6A8"></div>
+            <div class="text-[11px] font-bold text-walnut">Color A</div>
+            <div class="text-[10px] text-taupe">Butter Yellow</div>
+          </div>
+          <div class="p-2 rounded-xl bg-linen border border-oat/70">
+            <div class="w-full h-4 rounded-md border border-black/15 mb-1.5" style="background:#A8C8D8"></div>
+            <div class="text-[11px] font-bold text-walnut">Color B</div>
+            <div class="text-[10px] text-taupe">Pale Light Blue</div>
+          </div>
+          <div class="p-2 rounded-xl bg-linen border border-oat/70">
+            <div class="w-full h-4 rounded-md border border-black/15 mb-1.5" style="background:#C82828"></div>
+            <div class="text-[11px] font-bold text-walnut">Color C</div>
+            <div class="text-[10px] text-taupe">Bright Red</div>
+          </div>
+        </div>
+
+        <!-- Sliders -->
+        <div class="space-y-3">
+          <div>
+            <div class="flex justify-between text-xs font-semibold text-walnut mb-1">
+              <span>Yellow Rows (Color A)</span>
+              <span id="lblMainRows" class="text-yarnRed font-bold">10 rows</span>
+            </div>
+            <input id="sliderMainRows" type="range" min="2" max="14" value="10" class="w-full h-2 bg-oat rounded-lg cursor-pointer" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs font-semibold text-walnut mb-1">
+              <span>Light Blue Rows (Color B)</span>
+              <span id="lblStripeRows" class="text-yarnRed font-bold">2 rows</span>
+            </div>
+            <input id="sliderStripeRows" type="range" min="1" max="6" value="2" class="w-full h-2 bg-oat rounded-lg cursor-pointer" />
+          </div>
+        </div>
+
+        <!-- Stripe Count & Clean Yellow Ending Validator -->
+        <div class="p-3 rounded-xl bg-linen border border-oat space-y-2 text-xs">
+          <div class="font-semibold text-walnut flex items-center justify-between gap-2">
+            <span>Light Blue Stripes</span>
+            <span id="stripeCountSummary" class="text-taupe font-medium">Yoke 3 · Body 5 · Sleeve 5</span>
+          </div>
+          <div id="endingCheckBox" class="space-y-1.5 pt-1.5 border-t border-oat/70">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Yarn Budget Calculator -->
+      <div class="bg-white rounded-2xl border border-oat shadow-sm p-4 sm:p-5 space-y-4">
+        <div class="flex items-center justify-between border-b border-oat/70 pb-2">
+          <h2 class="font-serif font-bold text-base text-walnut">2. Yarn Budget Calculator</h2>
+          <span class="text-[11px] font-medium text-taupe">+10% buffer</span>
+        </div>
+
+        <div id="yarnBudgetList" class="space-y-3">
+          <!-- Dynamically populated -->
+        </div>
+
+        <div class="pt-2.5 border-t border-oat/70 flex items-center justify-between text-xs">
+          <span class="text-taupe font-medium">Total Size 6m Sweater</span>
+          <span id="totalStitchesLabel" class="font-bold text-walnut">—</span>
+        </div>
+      </div>
+
+      <!-- 3. Swedish Abbreviation Quick Reference -->
+      <div class="bg-parchment/70 rounded-2xl border border-oat p-4 text-xs text-taupe space-y-1.5">
+        <div class="font-semibold text-walnut">Filcolana Swedish Abbreviations</div>
+        <div class="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px]">
+          <div><strong class="text-walnut">rm</strong> = Knit (rät maska)</div>
+          <div><strong class="text-walnut">am</strong> = Purl (avig maska)</div>
+          <div><strong class="text-walnut">ölh</strong> = M1R (right-leaning)</div>
+          <div><strong class="text-walnut">ölv</strong> = M1L (left-leaning)</div>
+          <div><strong class="text-walnut">ödhpt</strong> = SSK</div>
+          <div><strong class="text-walnut">vändmaska</strong> = GSR Turn</div>
+        </div>
+      </div>
+
+    </aside>
+  </main>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'lille_stribe_6m_sim_locked_v1';
+
+      // =========================================================================
+      // 1. PALETTE & EXACT FILCOLANA SIZE 6M (6 MÅN / 68 CL) CONSTANTS
+      // =========================================================================
+      const PALETTE = {
+        yellow:    { name: 'Butter Yellow',   code: 'Color A', hex: '#F5E6A8', dark: '#D5C072' },
+        lightBlue: { name: 'Pale Light Blue', code: 'Color B', hex: '#A8C8D8', dark: '#7CA3B8' },
+        red:       { name: 'Bright Red',      code: 'Color C', hex: '#C82828', dark: '#9B1A1B' },
+        finish:    { name: 'Finishing',       code: 'Finish',  hex: '#E5DCCB', dark: '#B8AD99' }
+      };
+
+      // Filcolana Arwetta: 210 m / 50 g => 4.2 m/g
+      const METERS_PER_GRAM = 4.2;
+      const METERS_PER_STOCKINETTE_ST = 0.0155;
+      const METERS_PER_ROLLED_EDGE_ST = 0.0150;
+
+      const SPEC_6M = {
+        neckCastOn: 82,
+        neckRows: 5,
+        initRBack: 15,
+        initRSleeve: 11,
+        initFront: 30,
+        initLSleeve: 11,
+        initLBack: 15,
+        yokeFlatRows: 16,      // Rows 1-16 flat (7 incs on rows 3,5,7,9,11,13,15 -> 138 sts)
+        yokeTotalRows: 41,     // Rounds 17-41 in round (20 total incs, #20 on Rnd 41 -> 242 sts)
+        yokeTotalIncs: 20,
+        underarmCO: 3,         // Rnd 42 split -> 146 body sts
+        bodyRounds: 56,        // ~27 cm from shoulder, ends cleanly on Yellow at 10/2
+        hemDecSts: 132,        // *(K8, K2tog)* to last 6, K6 = 132 sts
+        hemRows: 5,            // 1 dec rnd + turn (1 GSR) + 4 knit rnds + BO
+        sleeveHeldSts: 51,
+        sleevePickupSts: 4,    // 51 + 4 = 55 sts
+        sleeveDecCycle: 12,    // Dec 2 sts every 12th rnd x 4 (48 rnds -> 47 sts)
+        sleeveDecRepeats: 4,
+        sleeveExtraPlain: 10,  // 48 + 10 = 58 rnds (~16 cm), ends cleanly on Yellow
+        cuffDecSts: 40,        // *(K4, K2tog)* to last 5, K5 = 40 sts
+        cuffRows: 5            // 1 dec rnd + turn (1 GSR) + 4 knit rnds + BO
+      };
+
+      // =========================================================================
+      // 2. APPLICATION STATE + LOCALSTORAGE PERSISTENCE
+      // =========================================================================
+      const state = {
+        mainRows: 10,
+        stripeRows: 2,
+        sliderLocked: true,    // LOCKED by default
+        showOverlay: true,
+        activeTab: 'canvas',
+        currentStep: 1,
+        isPlaying: false,
+        yarnOnHand: {
+          main: 80,
+          stripe: 20,
+          trim: 15
+        },
+        steps: [],
+        meta: null
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const saved = JSON.parse(raw);
+          if (typeof saved.mainRows === 'number') state.mainRows = saved.mainRows;
+          if (typeof saved.stripeRows === 'number') state.stripeRows = saved.stripeRows;
+          if (typeof saved.sliderLocked === 'boolean') state.sliderLocked = saved.sliderLocked;
+          if (typeof saved.currentStep === 'number' && saved.currentStep >= 1) state.currentStep = saved.currentStep;
+          if (saved.yarnOnHand && typeof saved.yarnOnHand === 'object') {
+            state.yarnOnHand = { ...state.yarnOnHand, ...saved.yarnOnHand };
+          }
+        } catch (e) {}
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            mainRows: state.mainRows,
+            stripeRows: state.stripeRows,
+            sliderLocked: state.sliderLocked,
+            currentStep: state.currentStep,
+            yarnOnHand: state.yarnOnHand
+          }));
+        } catch (e) {}
+      }
+
+      // =========================================================================
+      // 3. EXACT SIZE 6M ROW-BY-ROW SIMULATION ENGINE
+      // =========================================================================
+      function getStripeInfo(stripeRow0Based) {
+        const cycle = state.mainRows + state.stripeRows;
+        const pos = stripeRow0Based % cycle;
+        if (pos < state.mainRows) {
+          return {
+            role: 'main',
+            colorKey: 'yellow',
+            posText: `Color A (Yellow) · Row ${pos + 1} of ${state.mainRows}`,
+            isStripeStart: false
+          };
+        } else {
+          return {
+            role: 'stripe',
+            colorKey: 'lightBlue',
+            posText: `Color B (Light Blue) · Row ${pos - state.mainRows + 1} of ${state.stripeRows}`,
+            isStripeStart: (pos === state.mainRows)
+          };
+        }
+      }
+
+      function buildSimulation() {
+        const s = SPEC_6M;
+        const steps = [];
+        let yokeStripes = 0;
+        let bodyStripes = 0;
+        let sleeveStripes = 0;
+
+        function pushStep(obj) {
+          const prev = steps[steps.length - 1];
+          obj.step = steps.length + 1;
+          obj.colorChange = Boolean(prev && prev.colorKey !== obj.colorKey && obj.colorKey !== 'finish');
+          obj.needleChange = Boolean(prev && prev.needleSize && obj.needleSize && prev.needleSize !== obj.needleSize);
+          steps.push(obj);
+        }
+
+        // PHASE 1: NECKBAND (Red, 2.5 mm, 5 rows flat reverse stockinette)
+        for (let r = 1; r <= s.neckRows; r++) {
+          const isWS = (r % 2 === 1);
+          pushStep({
+            section: 'neck',
+            sectionTitle: 'Phase 1 · Neckband (Halskant)',
+            mode: isWS ? 'Flat · WS' : 'Flat · RS',
+            rowInSection: r,
+            role: 'trim',
+            colorKey: 'red',
+            stripePosText: `Color C (Bright Red) · Row ${r} of ${s.neckRows}`,
+            stitchType: 'rolled',
+            needleSize: '2.5 mm',
+            needle: '2.5 mm · Rev. Stockinette',
+            activeSts: s.neckCastOn,
+            breakdown: { type: 'neck', total: s.neckCastOn },
+            instruction: r === 1
+              ? `Cast on 82 sts in Red (leave 30 cm tail for button loop). Row 1 (WS): Knit all 82 sts.`
+              : isWS
+                ? `Row ${r} (WS): Knit all 82 sts (reverse stockinette rolled edge).`
+                : `Row ${r} (RS): Purl all 82 sts (reverse stockinette rolled edge).`,
+            swedish: r === 1
+              ? `Lägg upp 82 m med färg C (spara 30 cm tråd). Varv 1 (avigsidan): 82 rm.`
+              : isWS ? `Avigsidan: Sticka 82 rm.` : `Rätsidan: Sticka 82 am.`
+          });
+        }
+
+        // PHASE 2 & 3: YOKE (Rows 1-16 Flat Keyhole, Rounds 17-41 In the Round)
+        let rBack = s.initRBack;
+        let rSleeve = s.initRSleeve;
+        let front = s.initFront;
+        let lSleeve = s.initLSleeve;
+        let lBack = s.initLBack;
+        let total = s.neckCastOn;
+        let incCount = 0;
+
+        for (let r = 1; r <= s.yokeTotalRows; r++) {
+          const isFlat = r <= s.yokeFlatRows;
+          const stInfo = getStripeInfo(r - 1);
+          if (stInfo.isStripeStart) yokeStripes++;
+
+          let instruction = '';
+          let swedish = '';
+          const mode = isFlat ? (r % 2 === 1 ? 'Flat · RS' : 'Flat · WS') : 'In the Round';
+
+          if (r === 1) {
+            instruction = `Switch to 3 mm & Yellow. Setup Row 1 (RS): K15 (R Back), PM, K11 (R Sleeve), PM, K30 (Front), PM, K11 (L Sleeve), PM, K15 (L Back) = 82 sts.`;
+            swedish = `Varv 1 (rätsidan): 15 rm, M, 11 rm, M, 30 rm, M, 11 rm, M, 15 rm.`;
+          } else if (r === 2) {
+            instruction = `Row 2 (WS): Purl all 82 sts back across.`;
+            swedish = `Varv 2 (avigsidan): Sticka 82 am varvet ut.`;
+          } else if (isFlat) {
+            if (r % 2 === 1) {
+              incCount++;
+              rBack += 1; rSleeve += 2; front += 2; lSleeve += 2; lBack += 1; total += 8;
+              instruction = `Raglan Inc #${incCount}/20 (Flat RS): *K to 1 st before M, M1R (ölh), K1, SM, K1, M1L (ölv)* × 4, K to end (+8 sts → ${total} sts).`;
+              swedish = `*Sticka rm till 1 m före markör, ölh, 1 rm, flytta M, 1 rm, ölv* × 4 = ${total} m.`;
+            } else {
+              instruction = `Row ${r} (Flat WS): Purl all ${total} sts (keyhole slit open).`;
+              swedish = `Avigsidan: Sticka ${total} am varvet ut.`;
+            }
+          } else {
+            if (r % 2 === 1) {
+              incCount++;
+              rBack += 1; rSleeve += 2; front += 2; lSleeve += 2; lBack += 1; total += 8;
+              instruction = r === 17
+                ? `Join in the round at center back! Raglan Inc #${incCount}/20: *K to 1 st before M, M1R, K1, SM, K1, M1L* × 4 (+8 sts → ${total} sts).`
+                : `Raglan Inc #${incCount}/20 (Rnd ${r}): *K to 1 st before M, M1R, K1, SM, K1, M1L* × 4 (+8 sts → ${total} sts).`;
+              swedish = r === 17
+                ? `Sammanfoga för att sticka runt + raglanökning #8 (*ölh, 1 rm, M, 1 rm, ölv* × 4) = ${total} m.`
+                : `Raglanökning #${incCount}: *ölh, 1 rm, M, 1 rm, ölv* × 4 = ${total} m.`;
+            } else {
+              instruction = `Plain Round (Rnd ${r}): Knit all ${total} sts around.`;
+              swedish = `Slätstickning runt: Sticka ${total} rm.`;
+            }
+          }
+
+          pushStep({
+            section: isFlat ? 'yokeFlat' : 'yokeRound',
+            sectionTitle: isFlat ? 'Phase 2 · Flat Keyhole Yoke' : 'Phase 3 · Round Yoke',
+            mode,
+            rowInSection: r,
+            role: stInfo.role,
+            colorKey: stInfo.colorKey,
+            stripePosText: stInfo.posText,
+            stitchType: 'stockinette',
+            needleSize: '3 mm',
+            needle: '3 mm · Stockinette',
+            activeSts: total,
+            breakdown: { type: 'yoke', rBack, rSleeve, front, lSleeve, lBack, total },
+            instruction,
+            swedish
+          });
+        }
+
+        // PHASE 4: UNDERARM SPLIT (Rnd 42) & BODY (56 rounds)
+        const bodySts = rBack + s.underarmCO + front + s.underarmCO + lBack; // 146 sts
+        let lastBodyColor = 'yellow';
+
+        for (let r = 1; r <= s.bodyRounds; r++) {
+          const stripeIdx = s.yokeTotalRows + (r - 1); // Rnd 42 = index 41
+          const stInfo = getStripeInfo(stripeIdx);
+          if (stInfo.isStripeStart) bodyStripes++;
+          lastBodyColor = stInfo.colorKey;
+
+          pushStep({
+            section: 'body',
+            sectionTitle: r === 1 ? 'Phase 4 · Underarm Split (Rnd 42)' : 'Phase 4 · Body (Kropp)',
+            mode: 'In the Round',
+            rowInSection: r,
+            role: stInfo.role,
+            colorKey: stInfo.colorKey,
+            stripePosText: stInfo.posText,
+            stitchType: 'stockinette',
+            needleSize: '3 mm',
+            needle: '3 mm · Stockinette',
+            activeSts: bodySts,
+            breakdown: { type: 'body', bodySts, heldSleeve: rSleeve },
+            instruction: r === 1
+              ? `Underarm Split (Rnd 42): K35 (R Back), hold 51 R Sleeve sts, CO 3 underarm sts, K70 (Front), hold 51 L Sleeve sts, CO 3 underarm sts, K35 (L Back) = 146 body sts.`
+              : `Body Round ${r} of ${s.bodyRounds}: Knit all 146 sts (~${((s.yokeTotalRows + r) / 36 * 10).toFixed(1)} cm from shoulder).`,
+            swedish: r === 1
+              ? `Dela arbetet: 35 rm, vila 51 ärm-m, lägg upp 3 m, 70 rm, vila 51 ärm-m, lägg upp 3 m, 35 rm = 146 m.`
+              : `Kropp varv ${r}: Sticka 146 rm runt.`
+          });
+        }
+
+        // PHASE 5: ROLLED HEM (Red, 2.5 mm, 5 rounds)
+        for (let r = 1; r <= s.hemRows; r++) {
+          pushStep({
+            section: 'hem',
+            sectionTitle: 'Phase 5 · Rolled Hem',
+            mode: r === 1 ? 'RS · Turn at End' : 'WS · In Round',
+            rowInSection: r,
+            role: 'trim',
+            colorKey: 'red',
+            stripePosText: `Color C (Bright Red) · Round ${r} of ${s.hemRows}`,
+            stitchType: 'rolled',
+            needleSize: '2.5 mm',
+            needle: '2.5 mm · Rolled Edge',
+            activeSts: s.hemDecSts,
+            breakdown: { type: 'hem', bodySts: s.hemDecSts },
+            instruction: r === 1
+              ? `Switch to 2.5 mm & Red. Decrease Round: *(K8, K2tog)* 14 times, K6 = 132 sts. Turn work to WS.`
+              : r === 2
+                ? `Work 1 German short-row turn stitch (vändmaska), then knit all 132 sts around.`
+                : r === s.hemRows
+                  ? `Final Hem Round (4 of 4 after turn): Knit 132 sts, then bind off loosely knitwise.`
+                  : `Rolled Hem Round (${r - 1} of 4 after turn): Knit all 132 sts around.`,
+            swedish: r === 1
+              ? `Byt till 2,5 mm & färg C: *8 rm, 2 rm tills* till 6 m återstår, 6 rm = 132 m. Vänd.`
+              : r === 2
+                ? `1 vändmaska, sticka 132 rm varvet ut.`
+                : r === s.hemRows
+                  ? `Sticka 132 rm och maska av löst i räta m.`
+                  : `Sticka 132 rm runt.`
+          });
+        }
+
+        // PHASE 6 & 7: LEFT & RIGHT SLEEVES (58 rounds 3 mm + 5 rounds Red Cuff 2.5 mm)
+        let lastSleeveColor = 'yellow';
+        const totalSleeveRounds = (s.sleeveDecCycle * s.sleeveDecRepeats) + s.sleeveExtraPlain; // 58 rounds
+
+        ['leftSleeve', 'rightSleeve'].forEach((secKey, idx) => {
+          const sideLabel = idx === 0 ? 'Left Sleeve' : 'Right Sleeve';
+          let curSts = s.sleeveHeldSts + s.sleevePickupSts; // 55 sts
+          let decCount = 0;
+
+          for (let r = 1; r <= totalSleeveRounds; r++) {
+            const stripeIdx = s.yokeTotalRows + (r - 1); // Aligns seamlessly with Rnd 42
+            const stInfo = getStripeInfo(stripeIdx);
+            if (idx === 0 && stInfo.isStripeStart) sleeveStripes++;
+            lastSleeveColor = stInfo.colorKey;
+
+            const isDec = (r <= s.sleeveDecCycle * s.sleeveDecRepeats) && (r % s.sleeveDecCycle === 0);
+            if (isDec) {
+              curSts -= 2;
+              decCount++;
+            }
+
+            pushStep({
+              section: secKey,
+              sectionTitle: `Phase 6 · ${sideLabel}`,
+              mode: 'In the Round',
+              rowInSection: r,
+              role: stInfo.role,
+              colorKey: stInfo.colorKey,
+              stripePosText: stInfo.posText,
+              stitchType: 'stockinette',
+              needleSize: '3 mm',
+              needle: '3 mm · Stockinette',
+              activeSts: curSts,
+              breakdown: { type: 'sleeve', sleeveSts: curSts, decCount },
+              instruction: r === 1
+                ? `Place 51 held sts on 3 mm needles, pick up 4 underarm sts = 55 sts. Place BOR marker at center underarm & resume stripes.`
+                : isDec
+                  ? `Decrease Round #${decCount}/4 (Rnd ${r}): K1, SSK (ödhpt), K to last 3 sts, K2tog, K1 (−2 sts → ${curSts} sts).`
+                  : `Plain Round (Rnd ${r} of ${totalSleeveRounds}): Knit all ${curSts} sts (~${(r / 36 * 10).toFixed(1)} cm).`,
+              swedish: r === 1
+                ? `Sätt 51 m på st 3 mm, plocka upp 4 m i ärmhålet = 55 m. Fortsätt ränder.`
+                : isDec
+                  ? `Minskningsvarv #${decCount}: 1 rm, 1 ödhpt, rm till 3 m återstår, 2 rm tills, 1 rm = ${curSts} m.`
+                  : `Slätstickning runt: Sticka ${curSts} rm.`
+            });
+          }
+
+          const cuffSec = idx === 0 ? 'leftCuff' : 'rightCuff';
+          for (let r = 1; r <= s.cuffRows; r++) {
+            const isFinalCuffStep = (idx === 1 && r === s.cuffRows);
+            pushStep({
+              section: cuffSec,
+              sectionTitle: `Phase 7 · ${sideLabel} Cuff`,
+              mode: r === 1 ? 'RS · Turn at End' : 'WS · In Round',
+              rowInSection: r,
+              role: 'trim',
+              colorKey: 'red',
+              stripePosText: `Color C (Bright Red) · Round ${r} of ${s.cuffRows}`,
+              stitchType: 'rolled',
+              needleSize: '2.5 mm',
+              needle: '2.5 mm · Rolled Edge',
+              activeSts: s.cuffDecSts,
+              breakdown: { type: 'cuff', sleeveSts: s.cuffDecSts },
+              instruction: r === 1
+                ? `Switch to 2.5 mm & Red. Decrease Round: *(K4, K2tog)* 7 times, K5 = 40 sts. Turn work to WS.`
+                : r === 2
+                  ? `Work 1 German short-row turn stitch (vändmaska), then knit all 40 sts around.`
+                  : isFinalCuffStep
+                    ? `Final Cuff Round: Knit 40 sts, bind off loosely knitwise. Finishing: With 3 mm hook & 30 cm Red neck tail, chain 10–12 sts for button loop, sew button opposite, weave in ends & block flat.`
+                    : r === s.cuffRows
+                      ? `Final Cuff Round: Knit 40 sts, bind off loosely knitwise.`
+                      : `Rolled Cuff Round (${r - 1} of 4 after turn): Knit all 40 sts around.`,
+              swedish: r === 1
+                ? `Byt till 2,5 mm & färg C: *4 rm, 2 rm tills* till 5 m återstår, 5 rm = 40 m. Vänd.`
+                : r === 2
+                  ? `1 vändmaska, sticka 40 rm varvet ut.`
+                  : isFinalCuffStep
+                    ? `Sticka 40 rm och maska av löst. Virka 10–12 lm för knapphålsögla, sy i knapp, fäst trådar och skölj upp.`
+                    : r === s.cuffRows
+                      ? `Sticka 40 rm och maska av löst i räta m.`
+                      : `Sticka 40 rm runt.`
+            });
+          }
+        });
+
+        // Compute Yarn Budget from every simulated stitch
+        const totals = {
+          main: { sts: 0, meters: 0, grams: 0 },
+          stripe: { sts: 0, meters: 0, grams: 0 },
+          trim: { sts: 0, meters: 0, grams: 0 }
+        };
+
+        for (const st of steps) {
+          if (!st.activeSts) continue;
+          const mPerSt = st.stitchType === 'rolled' ? METERS_PER_ROLLED_EDGE_ST : METERS_PER_STOCKINETTE_ST;
+          totals[st.role].sts += st.activeSts;
+          totals[st.role].meters += st.activeSts * mPerSt;
+        }
+        ['main', 'stripe', 'trim'].forEach(k => {
+          totals[k].grams = totals[k].meters / METERS_PER_GRAM;
+        });
+
+        state.steps = steps;
+        state.meta = {
+          bodySts,
+          totalSleeveRounds,
+          yokeStripes,
+          bodyStripes,
+          sleeveStripes,
+          lastBodyColor,
+          lastSleeveColor,
+          totals
+        };
+
+        if (state.currentStep > steps.length) {
+          state.currentStep = steps.length;
+        }
+      }
+
+      // =========================================================================
+      // 4. HTML5 CANVAS RENDERER (FLAT FRONT VIEW)
+      // =========================================================================
+      const canvas = document.getElementById('sweaterCanvas');
+      const ctx = canvas.getContext('2d');
+
+      function resizeCanvas() {
+        const container = document.getElementById('viewCanvasWrap');
+        if (container.classList.contains('hidden')) return;
+        const dpr = window.devicePixelRatio || 1;
+        const rect = container.getBoundingClientRect();
+        canvas.width = Math.max(300, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(260, Math.floor(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        renderSweater();
+      }
+
+      function drawKnittedRow(xLeft, xRight, y, rowH, colorKey, stitchType, stCount, isActive) {
+        const pal = PALETTE[colorKey];
+        const width = xRight - xLeft;
+        if (width <= 1) return;
+
+        ctx.fillStyle = pal.hex;
+        ctx.fillRect(xLeft, y, width, rowH + 0.45);
+
+        const stW = width / Math.max(1, stCount);
+        if (stitchType === 'rolled') {
+          ctx.fillStyle = pal.dark;
+          for (let i = 0; i < stCount; i += 2) {
+            ctx.fillRect(xLeft + i * stW, y + rowH * 0.25, stW * 0.65, rowH * 0.45);
+          }
+        } else {
+          ctx.strokeStyle = pal.dark;
+          ctx.lineWidth = Math.max(0.5, stW * 0.16);
+          ctx.beginPath();
+          const step = stW < 2.2 ? 2 : 1;
+          for (let i = 0; i < stCount; i += step) {
+            const sx = xLeft + i * stW;
+            ctx.moveTo(sx + stW * 0.15, y + rowH * 0.15);
+            ctx.lineTo(sx + stW * 0.5, y + rowH * 0.85);
+            ctx.lineTo(sx + stW * 0.85, y + rowH * 0.15);
+          }
+          ctx.stroke();
+        }
+
+        if (isActive) {
+          ctx.save();
+          ctx.strokeStyle = '#FF3B30';
+          ctx.lineWidth = 2.4;
+          ctx.shadowColor = 'rgba(255, 59, 48, 0.8)';
+          ctx.shadowBlur = 8;
+          ctx.beginPath();
+          ctx.moveTo(xLeft - 5, y + rowH * 0.5);
+          ctx.lineTo(xRight + 5, y + rowH * 0.5);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      function renderSweater() {
+        const container = document.getElementById('viewCanvasWrap');
+        if (container.classList.contains('hidden') || !state.meta) return;
+        const W = container.clientWidth;
+        const H = container.clientHeight;
+        ctx.clearRect(0, 0, W, H);
+
+        const s = SPEC_6M;
+        const { bodySts, totalSleeveRounds } = state.meta;
+        const steps = state.steps;
+        const curStep = state.currentStep;
+
+        const bodyFrontSts = bodySts / 2; // 73 sts
+        const totalBodyRows = s.neckRows + s.yokeTotalRows + s.bodyRounds + s.hemRows; // 107 rows
+
+        const maxDrawH = H * 0.78;
+        const maxDrawW = W * 0.44;
+        const rowH = Math.min(maxDrawH / totalBodyRows, (maxDrawW / bodyFrontSts) * (28 / 36));
+        const stW = rowH * (36 / 28);
+
+        const cx = W / 2;
+        const topY = (H - totalBodyRows * rowH) / 2;
+
+        const neckFrontSts = s.initFront + 4;
+        const neckW = neckFrontSts * stW;
+        const bodyW = bodyFrontSts * stW;
+
+        const yokeStartY = topY + s.neckRows * rowH;
+        const bodyStartY = yokeStartY + s.yokeTotalRows * rowH;
+        const hemStartY = bodyStartY + s.bodyRounds * rowH;
+
+        // 1. Ghost silhouette
+        ctx.save();
+        ctx.fillStyle = 'rgba(229, 220, 203, 0.42)';
+        ctx.strokeStyle = 'rgba(176, 162, 144, 0.55)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(cx - neckW / 2, topY);
+        ctx.lineTo(cx + neckW / 2, topY);
+        ctx.lineTo(cx + neckW / 2, yokeStartY);
+        ctx.lineTo(cx + bodyW / 2, bodyStartY);
+        ctx.lineTo(cx + bodyW / 2, hemStartY + s.hemRows * rowH);
+        ctx.lineTo(cx - bodyW / 2, hemStartY + s.hemRows * rowH);
+        ctx.lineTo(cx - bodyW / 2, bodyStartY);
+        ctx.lineTo(cx - neckW / 2, yokeStartY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        // 2. Left & Right Sleeves
+        const sleeveAngle = 0.56;
+        const sleeveTopW = (55 / 2) * stW;
+        const sleeveCuffW = (40 / 2) * stW;
+
+        function drawSleeve(side) {
+          const secMain = side === -1 ? 'leftSleeve' : 'rightSleeve';
+          const secCuff = side === -1 ? 'leftCuff' : 'rightCuff';
+          const slSteps = steps.filter(st => st.section === secMain || st.section === secCuff);
+
+          ctx.save();
+          const anchorX = cx + side * (bodyW / 2 - 2);
+          const anchorY = bodyStartY;
+          ctx.translate(anchorX, anchorY);
+          ctx.rotate(-side * sleeveAngle);
+
+          const totalSlH = (totalSleeveRounds + s.cuffRows) * rowH;
+          ctx.save();
+          ctx.fillStyle = 'rgba(229, 220, 203, 0.42)';
+          ctx.strokeStyle = 'rgba(176, 162, 144, 0.55)';
+          ctx.lineWidth = 1;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(side * sleeveTopW, -sleeveTopW * 0.25);
+          ctx.lineTo(side * sleeveCuffW, totalSlH);
+          ctx.lineTo(0, totalSlH);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+
+          slSteps.forEach((st, idx) => {
+            if (st.step > curStep) return;
+            const y = idx * rowH;
+            const t = idx / Math.max(1, totalSleeveRounds);
+            const curW = idx < totalSleeveRounds
+              ? sleeveTopW + (sleeveCuffW - sleeveTopW) * t
+              : sleeveCuffW;
+            const x1 = side === 1 ? 0 : -curW;
+            const x2 = side === 1 ? curW : 0;
+            drawKnittedRow(x1, x2, y, rowH, st.colorKey, st.stitchType, Math.round(st.activeSts / 2), st.step === curStep);
+          });
+
+          ctx.restore();
+        }
+
+        drawSleeve(-1);
+        drawSleeve(1);
+
+        // 3. Back Neck & Keyhole Slit
+        if (curStep >= 1) {
+          ctx.save();
+          ctx.fillStyle = PALETTE.red.dark;
+          ctx.beginPath();
+          ctx.ellipse(cx, topY + s.neckRows * rowH * 0.45, neckW * 0.46, s.neckRows * rowH * 0.72, 0, Math.PI, 0);
+          ctx.fill();
+          ctx.fillStyle = '#F6F0E6';
+          ctx.fillRect(cx - 2.2, topY - 1, 4.4, s.neckRows * rowH * 0.9);
+          ctx.restore();
+        }
+
+        // 4. Neck, Yoke, Body, Hem
+        steps.forEach((st) => {
+          if (st.step > curStep) return;
+          if (st.section === 'neck') {
+            const y = topY + (st.rowInSection - 1) * rowH;
+            drawKnittedRow(cx - neckW / 2, cx + neckW / 2, y, rowH, st.colorKey, 'rolled', Math.round(neckFrontSts), st.step === curStep);
+          } else if (st.section === 'yokeFlat' || st.section === 'yokeRound') {
+            const t = st.rowInSection / s.yokeTotalRows;
+            const curW = neckW + (bodyW - neckW) * t;
+            const y = yokeStartY + (st.rowInSection - 1) * rowH;
+            drawKnittedRow(cx - curW / 2, cx + curW / 2, y, rowH, st.colorKey, 'stockinette', Math.round(curW / stW), st.step === curStep);
+          } else if (st.section === 'body') {
+            const y = bodyStartY + (st.rowInSection - 1) * rowH;
+            drawKnittedRow(cx - bodyW / 2, cx + bodyW / 2, y, rowH, st.colorKey, 'stockinette', Math.round(bodyFrontSts), st.step === curStep);
+          } else if (st.section === 'hem') {
+            const y = hemStartY + (st.rowInSection - 1) * rowH;
+            drawKnittedRow(cx - bodyW / 2, cx + bodyW / 2, y, rowH, st.colorKey, 'rolled', Math.round(s.hemDecSts / 2), st.step === curStep);
+          }
+        });
+
+        // 5. Raglan Lines
+        if (curStep > s.neckRows) {
+          const yokeProgress = Math.min(1, (curStep - s.neckRows) / s.yokeTotalRows);
+          const endY = yokeStartY + yokeProgress * s.yokeTotalRows * rowH;
+          const endW = neckW + (bodyW - neckW) * yokeProgress;
+
+          ctx.save();
+          ctx.strokeStyle = 'rgba(43, 37, 32, 0.35)';
+          ctx.lineWidth = 1.8;
+          ctx.setLineDash([3, 2]);
+          ctx.beginPath();
+          ctx.moveTo(cx - neckW * 0.42, yokeStartY);
+          ctx.lineTo(cx - endW * 0.48, endY);
+          ctx.moveTo(cx + neckW * 0.42, yokeStartY);
+          ctx.lineTo(cx + endW * 0.48, endY);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 6. Guides Overlay
+        if (state.showOverlay) {
+          ctx.save();
+          ctx.font = '600 11px Inter, sans-serif';
+          ctx.fillStyle = '#2B2520';
+          ctx.strokeStyle = '#6D6155';
+          ctx.lineWidth = 1;
+
+          const dimY = hemStartY + s.hemRows * rowH + 18;
+          ctx.beginPath();
+          ctx.moveTo(cx - bodyW / 2, dimY);
+          ctx.lineTo(cx + bodyW / 2, dimY);
+          ctx.moveTo(cx - bodyW / 2, dimY - 4);
+          ctx.lineTo(cx - bodyW / 2, dimY + 4);
+          ctx.moveTo(cx + bodyW / 2, dimY - 4);
+          ctx.lineTo(cx + bodyW / 2, dimY + 4);
+          ctx.stroke();
+          ctx.textAlign = 'center';
+          ctx.fillText(`Chest 52 cm (146 body sts)`, cx, dimY + 14);
+
+          const lenX = Math.min(W - 20, cx + bodyW / 2 + sleeveTopW * 0.92);
+          ctx.beginPath();
+          ctx.moveTo(lenX, topY);
+          ctx.lineTo(lenX, hemStartY + s.hemRows * rowH);
+          ctx.moveTo(lenX - 4, topY);
+          ctx.lineTo(lenX + 4, topY);
+          ctx.moveTo(lenX - 4, hemStartY + s.hemRows * rowH);
+          ctx.lineTo(lenX + 4, hemStartY + s.hemRows * rowH);
+          ctx.stroke();
+          ctx.save();
+          ctx.translate(lenX + 12, topY + (totalBodyRows * rowH) / 2);
+          ctx.rotate(-Math.PI / 2);
+          ctx.fillText(`Length 28 cm (107 rows)`, 0, 0);
+          ctx.restore();
+
+          ctx.fillStyle = '#C82828';
+          ctx.textAlign = 'center';
+          ctx.fillText(`Back Keyhole (Rows 1–16 Flat) · 20 Raglan Incs`, cx, topY - 10);
+          ctx.restore();
+        }
+      }
+
+      // =========================================================================
+      // 5. LOCKED SLIDER UI, INSPECTOR, LOG & YARN BUDGET
+      // =========================================================================
+      function updateLockUI() {
+        const locked = state.sliderLocked;
+        const btnLock = document.getElementById('btnLockToggle');
+        const lockPill = document.getElementById('lockBadgePill');
+        const scrubber = document.getElementById('rowScrubber');
+        const sliderBox = document.getElementById('sliderBox');
+        const btnPlay = document.getElementById('btnPlay');
+        const btnReset = document.getElementById('btnReset');
+        const btnFinish = document.getElementById('btnFinish');
+        const hint = document.getElementById('sliderHintText');
+        const logHint = document.getElementById('logLockHint');
+
+        scrubber.disabled = locked;
+        btnPlay.disabled = locked;
+        btnReset.disabled = locked;
+        btnFinish.disabled = locked;
+        if (locked && state.isPlaying) setPlaying(false);
+
+        document.getElementById('lockIcon').textContent = locked ? '🔒' : '🔓';
+        document.getElementById('lockLabel').textContent = locked ? 'Unlock Slider' : 'Lock Slider';
+
+        if (locked) {
+          btnLock.className = 'tap-btn px-3 py-1.5 rounded-xl border border-walnut bg-walnut text-white text-xs font-bold flex items-center gap-1.5 transition shadow-sm';
+          lockPill.textContent = 'Locked';
+          lockPill.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-parchment text-taupe border border-oat shrink-0';
+          sliderBox.className = 'bg-white rounded-2xl border border-oat shadow-sm p-4 space-y-2.5 transition-colors';
+          hint.textContent = '🔒 Locked against accidental touches · Use − / + next to instructions';
+          logHint.textContent = '🔒 Slider locked — unlock to jump by clicking a row';
+        } else {
+          btnLock.className = 'tap-btn px-3 py-1.5 rounded-xl border border-emerald-600 bg-emerald-50 text-emerald-900 text-xs font-bold flex items-center gap-1.5 transition shadow-sm';
+          lockPill.textContent = 'Unlocked';
+          lockPill.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800 border border-emerald-200 shrink-0';
+          sliderBox.className = 'bg-white rounded-2xl border border-emerald-400 shadow-sm p-4 space-y-2.5 transition-colors';
+          hint.textContent = '🔓 Unlocked — drag slider or click any row in the log to jump';
+          logHint.textContent = '🔓 Unlocked — click any row to jump directly to it';
+        }
+      }
+
+      function updateInspector() {
+        const st = state.steps[state.currentStep - 1];
+        if (!st) return;
+
+        document.getElementById('inspColorSwatch').style.backgroundColor = PALETTE[st.colorKey].hex;
+        document.getElementById('inspSectionTitle').textContent = st.sectionTitle;
+        document.getElementById('inspModeBadge').textContent = st.mode;
+        document.getElementById('inspStripePos').textContent = st.stripePosText;
+        document.getElementById('inspStepBadge').textContent = `Row ${st.step} / ${state.steps.length}`;
+        document.getElementById('inspNeedleBadge').textContent = st.needle;
+        document.getElementById('inspInstruction').textContent = st.instruction;
+        document.getElementById('inspSwedish').textContent = `SE: ${st.swedish}`;
+
+        // Compact inline alerts inside the fixed-height 36px header bar
+        const alerts = [];
+        if (st.colorChange) {
+          alerts.push(`<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-950 border border-amber-300 whitespace-nowrap">⚡ COLOR</span>`);
+        }
+        if (st.needleChange) {
+          alerts.push(`<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-100 text-indigo-950 border border-indigo-300 whitespace-nowrap">🪡 ${st.needleSize}</span>`);
+        }
+        document.getElementById('inspAlerts').innerHTML = alerts.join('');
+
+        // Breakdown Grid
+        const grid = document.getElementById('inspBreakdownGrid');
+        const b = st.breakdown;
+        if (b.type === 'yoke') {
+          grid.className = 'grid grid-cols-2 sm:grid-cols-5 gap-2';
+          grid.innerHTML = [
+            ['R Back', b.rBack],
+            ['R Sleeve', b.rSleeve],
+            ['Front', b.front],
+            ['L Sleeve', b.lSleeve],
+            ['L Back', b.lBack]
+          ].map(([lbl, val]) => `
+            <div class="bg-linen rounded-xl p-2 border border-oat/70 text-center">
+              <div class="text-[10px] uppercase tracking-wider text-taupe font-semibold">${lbl}</div>
+              <div class="text-sm font-bold text-walnut">${val} sts</div>
+            </div>
+          `).join('');
+        } else if (b.type === 'body') {
+          grid.className = 'grid grid-cols-2 sm:grid-cols-3 gap-2';
+          grid.innerHTML = `
+            <div class="bg-linen rounded-xl p-2 border border-oat/70 text-center">
+              <div class="text-[10px] uppercase tracking-wider text-taupe font-semibold">Active Body</div>
+              <div class="text-sm font-bold text-walnut">${b.bodySts} sts</div>
+            </div>
+            <div class="bg-linen rounded-xl p-2 border border-oat/70 text-center">
+              <div class="text-[10px] uppercase tracking-wider text-taupe font-semibold">Held Sleeves</div>
+              <div class="text-sm font-bold text-walnut">${b.heldSleeve} × 2</div>
+            </div>
+            <div class="bg-linen rounded-xl p-2 border border-oat/70 text-center col-span-2 sm:col-span-1">
+              <div class="text-[10px] uppercase tracking-wider text-taupe font-semibold">Underarm CO</div>
+              <div class="text-sm font-bold text-walnut">3 sts / side</div>
+            </div>
+          `;
+        } else if (b.type === 'sleeve') {
+          grid.className = 'grid grid-cols-2 gap-2';
+          grid.innerHTML = `
+            <div class="bg-linen rounded-xl p-2 border border-oat/70 text-center">
+              <div class="text-[10px] uppercase tracking-wider text-taupe font-semibold">Active Sleeve</div>
+              <div class="text-sm font-bold text-walnut">${b.sleeveSts} sts</div>
+            </div>
+            <div class="bg-linen rounded-xl p-2 border border-oat/70 text-center">
+              <div class="text-[10px] uppercase tracking-wider text-taupe font-semibold">Decreases Done</div>
+              <div class="text-sm font-bold text-walnut">${b.decCount} of 4</div>
+            </div>
+          `;
+        } else if (b.type === 'finish') {
+          grid.className = 'grid grid-cols-2 gap-2';
+          grid.innerHTML = `
+            <div class="bg-linen rounded-xl p-2 border border-oat/70 text-center">
+              <div class="text-[10px] uppercase tracking-wider text-taupe font-semibold">Button Loop</div>
+              <div class="text-sm font-bold text-walnut">10–12 ch</div>
+            </div>
+            <div class="bg-linen rounded-xl p-2 border border-oat/70 text-center">
+              <div class="text-[10px] uppercase tracking-wider text-taupe font-semibold">Status</div>
+              <div class="text-sm font-bold text-emerald-700">Ready to Wear!</div>
+            </div>
+          `;
+        } else {
+          grid.className = 'grid grid-cols-2 gap-2';
+          grid.innerHTML = `
+            <div class="bg-linen rounded-xl p-2 border border-oat/70 text-center">
+              <div class="text-[10px] uppercase tracking-wider text-taupe font-semibold">Active Stitches</div>
+              <div class="text-sm font-bold text-walnut">${st.activeSts} sts</div>
+            </div>
+            <div class="bg-linen rounded-xl p-2 border border-oat/70 text-center">
+              <div class="text-[10px] uppercase tracking-wider text-taupe font-semibold">Edge Style</div>
+              <div class="text-sm font-bold text-walnut">Red Rolled Edge</div>
+            </div>
+          `;
+        }
+
+        // Scrubber & Progress
+        const pct = Math.round((st.step / state.steps.length) * 100);
+        document.getElementById('scrubberSectionLabel').textContent = `${st.sectionTitle} (${st.mode})`;
+        document.getElementById('scrubberCountLabel').textContent = `Step ${st.step} / ${state.steps.length}`;
+        document.getElementById('progressPctLabel').textContent = `${pct}%`;
+        const scrubber = document.getElementById('rowScrubber');
+        scrubber.max = state.steps.length;
+        scrubber.value = state.currentStep;
+
+        document.getElementById('btnPrev').disabled = state.currentStep <= 1;
+        document.getElementById('btnNext').disabled = state.currentStep >= state.steps.length;
+
+        if (state.activeTab === 'log') highlightActiveLogRow();
+      }
+
+      function renderConstructionLog() {
+        const list = document.getElementById('constructionLogList');
+        list.innerHTML = state.steps.map(st => {
+          const pal = PALETTE[st.colorKey];
+          return `
+            <button data-step="${st.step}" class="log-row w-full text-left px-3 py-2 rounded-lg flex items-start gap-2.5 hover:bg-parchment/70 transition">
+              <span class="w-3.5 h-3.5 rounded mt-0.5 border border-black/20 shrink-0" style="background:${pal.hex}"></span>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-bold text-walnut truncate">Row ${st.step} · ${st.sectionTitle}</span>
+                  <span class="text-[10px] font-semibold text-taupe shrink-0">${st.activeSts ? st.activeSts + ' sts' : 'Finish'}</span>
+                </div>
+                <div class="text-[11px] text-taupe truncate">${st.instruction}</div>
+              </div>
+            </button>
+          `;
+        }).join('');
+
+        list.querySelectorAll('.log-row').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (state.sliderLocked) return;
+            setPlaying(false);
+            state.currentStep = Number(btn.dataset.step);
+            saveState();
+            updateInspector();
+            renderSweater();
+          });
+        });
+        highlightActiveLogRow();
+      }
+
+      function highlightActiveLogRow() {
+        const list = document.getElementById('constructionLogList');
+        list.querySelectorAll('.log-row').forEach(row => {
+          const isCur = Number(row.dataset.step) === state.currentStep;
+          row.classList.toggle('bg-yarnRed/10', isCur);
+          row.classList.toggle('ring-1', isCur);
+          row.classList.toggle('ring-yarnRed/40', isCur);
+          if (isCur) row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        });
+      }
+
+      function updateStripeAndYarnUI() {
+        const { yokeStripes, bodyStripes, sleeveStripes, lastBodyColor, lastSleeveColor, totals } = state.meta;
+
+        document.getElementById('stripeRatioBadge').textContent = `${state.mainRows}Y / ${state.stripeRows}B`;
+        document.getElementById('lblMainRows').textContent = `${state.mainRows} rows`;
+        document.getElementById('lblStripeRows').textContent = `${state.stripeRows} rows`;
+        document.getElementById('sliderMainRows').value = state.mainRows;
+        document.getElementById('sliderStripeRows').value = state.stripeRows;
+
+        document.getElementById('stripeCountSummary').textContent =
+          `Yoke ${yokeStripes} · Body ${bodyStripes} · Sleeve ${sleeveStripes}`;
+
+        const bodyClean = lastBodyColor === 'yellow';
+        const sleeveClean = lastSleeveColor === 'yellow';
+        document.getElementById('endingCheckBox').innerHTML = `
+          <div class="flex items-start gap-2 ${bodyClean ? 'text-emerald-800' : 'text-amber-800'}">
+            <span class="font-bold">${bodyClean ? '✓' : '⚠'}</span>
+            <span><strong>Body (56 rnds):</strong> ${bodyClean ? 'Ends cleanly on Yellow before the Red hem.' : 'Ends on Light Blue against the Red hem—adjust by ±2 rounds.'}</span>
+          </div>
+          <div class="flex items-start gap-2 ${sleeveClean ? 'text-emerald-800' : 'text-amber-800'}">
+            <span class="font-bold">${sleeveClean ? '✓' : '⚠'}</span>
+            <span><strong>Sleeves (58 rnds):</strong> ${sleeveClean ? 'Ends cleanly on Yellow before the Red cuffs.' : 'Ends on Light Blue against the Red cuffs—adjust by ±2 rounds.'}</span>
+          </div>
+        `;
+
+        // Sync preset button highlights
+        document.querySelectorAll('.preset-btn').forEach(b => {
+          const [m, s] = b.dataset.preset.split(',').map(Number);
+          const isMatch = m === state.mainRows && s === state.stripeRows;
+          b.className = isMatch
+            ? 'preset-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-yarnRed bg-yarnRed text-white shadow-sm transition'
+            : 'preset-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-oat bg-linen hover:bg-parchment transition';
+        });
+
+        const roles = [
+          { key: 'main',   label: 'Butter Yellow (Color A)',   hex: PALETTE.yellow.hex },
+          { key: 'stripe', label: 'Pale Light Blue (Color B)', hex: PALETTE.lightBlue.hex },
+          { key: 'trim',   label: 'Bright Red (Color C)',      hex: PALETTE.red.hex }
+        ];
+
+        let totalSts = 0;
+        let totalGrams = 0;
+        const container = document.getElementById('yarnBudgetList');
+
+        container.innerHTML = roles.map(r => {
+          const data = totals[r.key];
+          totalSts += data.sts;
+          totalGrams += data.grams;
+          const safeNeed = data.grams * 1.10;
+          const onHand = state.yarnOnHand[r.key];
+          const pct = Math.min(100, Math.round((data.grams / Math.max(1, onHand)) * 100));
+
+          let statusText = '✓ Pass (+10% safe)';
+          let badgeCls = 'bg-emerald-100 text-emerald-800 border-emerald-200';
+          let barCls = 'bg-emerald-500';
+
+          if (onHand < data.grams) {
+            statusText = `✕ Short ${(data.grams - onHand).toFixed(1)} g`;
+            badgeCls = 'bg-red-100 text-red-800 border-red-200';
+            barCls = 'bg-red-500';
+          } else if (onHand < safeNeed) {
+            statusText = '⚠ Tight (<10% buffer)';
+            badgeCls = 'bg-amber-100 text-amber-800 border-amber-200';
+            barCls = 'bg-amber-500';
+          }
+
+          return `
+            <div class="p-3 rounded-xl bg-linen/80 border border-oat/80 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="w-4 h-4 rounded border border-black/20 shrink-0" style="background:${r.hex}"></span>
+                  <div>
+                    <div class="text-xs font-bold text-walnut">${r.label}</div>
+                    <div class="text-[11px] text-taupe">${data.sts.toLocaleString()} sts · ${data.meters.toFixed(0)} m · <strong>${data.grams.toFixed(1)} g</strong></div>
+                  </div>
+                </div>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${badgeCls}">${statusText}</span>
+              </div>
+
+              <div class="w-full h-2 bg-oat/70 rounded-full overflow-hidden">
+                <div class="h-full ${barCls} transition-all duration-300" style="width:${onHand === 0 ? 100 : pct}%"></div>
+              </div>
+
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="text-taupe">With 10% buffer: <strong>${safeNeed.toFixed(1)} g</strong></span>
+                <div class="flex items-center gap-1.5">
+                  <label class="text-taupe font-medium">On hand (g):</label>
+                  <input type="number" min="0" max="500" step="1" value="${onHand}" data-yarn-role="${r.key}"
+                    class="yarn-input w-16 px-2 py-0.5 text-xs font-bold text-right rounded-lg border border-oat bg-white text-walnut" />
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        container.querySelectorAll('.yarn-input').forEach(inp => {
+          inp.addEventListener('input', (e) => {
+            const role = e.target.dataset.yarnRole;
+            state.yarnOnHand[role] = Math.max(0, Number(e.target.value) || 0);
+            saveState();
+            updateStripeAndYarnUI();
+          });
+        });
+
+        document.getElementById('totalStitchesLabel').textContent =
+          `${totalSts.toLocaleString()} sts · ~${totalGrams.toFixed(1)} g`;
+      }
+
+      function rebuildAll() {
+        buildSimulation();
+        updateLockUI();
+        updateInspector();
+        updateStripeAndYarnUI();
+        renderConstructionLog();
+        renderSweater();
+      }
+
+      // =========================================================================
+      // 6. PLAYBACK & EVENT HANDLERS
+      // =========================================================================
+      let playTimer = null;
+
+      function setPlaying(playing) {
+        if (playing && state.sliderLocked) return;
+        state.isPlaying = playing;
+        document.getElementById('playIcon').textContent = playing ? '⏸' : '▶';
+        document.getElementById('playText').textContent = playing ? 'Pause' : 'Play';
+
+        if (playTimer) {
+          clearInterval(playTimer);
+          playTimer = null;
+        }
+        if (playing) {
+          if (state.currentStep >= state.steps.length) state.currentStep = 1;
+          playTimer = setInterval(() => {
+            if (!state.isPlaying || state.sliderLocked) return;
+            if (state.currentStep < state.steps.length) {
+              state.currentStep++;
+              saveState();
+              updateInspector();
+              renderSweater();
+            } else {
+              setPlaying(false);
+            }
+          }, 120);
+        }
+      }
+
+      function stepRow(delta) {
+        setPlaying(false);
+        const next = Math.min(state.steps.length, Math.max(1, state.currentStep + delta));
+        if (next === state.currentStep) return;
+        state.currentStep = next;
+        saveState();
+        updateInspector();
+        renderSweater();
+      }
+
+      // Lock / Unlock Slider Toggle
+      document.getElementById('btnLockToggle').addEventListener('click', () => {
+        state.sliderLocked = !state.sliderLocked;
+        saveState();
+        updateLockUI();
+      });
+
+      // Stepper, Play, Reset & Finish Buttons
+      document.getElementById('btnPrev').addEventListener('click', () => stepRow(-1));
+      document.getElementById('btnNext').addEventListener('click', () => stepRow(1));
+      document.getElementById('btnPlay').addEventListener('click', () => setPlaying(!state.isPlaying));
+      document.getElementById('btnReset').addEventListener('click', () => {
+        if (state.sliderLocked) return;
+        setPlaying(false);
+        state.currentStep = 1;
+        saveState();
+        updateInspector();
+        renderSweater();
+      });
+      document.getElementById('btnFinish').addEventListener('click', () => {
+        if (state.sliderLocked) return;
+        setPlaying(false);
+        state.currentStep = state.steps.length;
+        saveState();
+        updateInspector();
+        renderSweater();
+      });
+
+      // Slider Scrubbing (only fires when unlocked)
+      document.getElementById('rowScrubber').addEventListener('input', (e) => {
+        if (state.sliderLocked) return;
+        setPlaying(false);
+        state.currentStep = Number(e.target.value);
+        saveState();
+        updateInspector();
+        renderSweater();
+      });
+
+      // Keyboard Left / Right Arrows & Spacebar (always active for hands-free stepping)
+      document.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+        if (e.key === 'ArrowRight' || (e.code === 'Space' && e.target.tagName !== 'BUTTON')) {
+          e.preventDefault();
+          stepRow(1);
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          stepRow(-1);
+        }
+      });
+
+      // Tabs
+      document.getElementById('tabCanvas').addEventListener('click', () => {
+        state.activeTab = 'canvas';
+        document.getElementById('tabCanvas').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-walnut shadow-sm transition';
+        document.getElementById('tabLog').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-taupe hover:text-walnut transition';
+        document.getElementById('viewCanvasWrap').classList.remove('hidden');
+        document.getElementById('viewLogWrap').classList.add('hidden');
+        document.getElementById('overlayToggleWrap').classList.remove('hidden');
+        resizeCanvas();
+      });
+
+      document.getElementById('tabLog').addEventListener('click', () => {
+        state.activeTab = 'log';
+        document.getElementById('tabLog').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-walnut shadow-sm transition';
+        document.getElementById('tabCanvas').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-taupe hover:text-walnut transition';
+        document.getElementById('viewCanvasWrap').classList.add('hidden');
+        document.getElementById('viewLogWrap').classList.remove('hidden');
+        document.getElementById('overlayToggleWrap').classList.add('hidden');
+        highlightActiveLogRow();
+      });
+
+      // Section Jump Buttons in Log (only when unlocked)
+      document.querySelectorAll('.jump-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (state.sliderLocked) return;
+          const sec = btn.dataset.jump;
+          const found = state.steps.find(st => st.section === sec);
+          if (found) {
+            setPlaying(false);
+            state.currentStep = found.step;
+            saveState();
+            updateInspector();
+            renderSweater();
+          }
+        });
+      });
+
+      // Stripe Sliders & Presets
+      document.getElementById('sliderMainRows').addEventListener('input', (e) => {
+        state.mainRows = Number(e.target.value);
+        saveState();
+        rebuildAll();
+      });
+      document.getElementById('sliderStripeRows').addEventListener('input', (e) => {
+        state.stripeRows = Number(e.target.value);
+        saveState();
+        rebuildAll();
+      });
+
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const [m, s] = btn.dataset.preset.split(',').map(Number);
+          state.mainRows = m;
+          state.stripeRows = s;
+          saveState();
+          rebuildAll();
+        });
+      });
+
+      document.getElementById('toggleOverlay').addEventListener('change', (e) => {
+        state.showOverlay = e.target.checked;
+        renderSweater();
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+
+      window.onload = function () {
+        loadState();
+        rebuildAll();
+        resizeCanvas();
+      };
+    })();
+  </script>
+</body>
+</html>

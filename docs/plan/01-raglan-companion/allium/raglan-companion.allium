@@ -1,0 +1,177 @@
+-- allium: 3
+-- docs/plan/01-raglan-companion/allium/raglan-companion.allium
+--
+-- Scope: Slice 01 (raglan-companion). Stack-free behavioural model of the
+-- data-driven top-down raglan simulation engine, periodic stripe rhythm with
+-- sleeve-to-body alignment, stitch-summed yarn budget, Planning vs Active
+-- Knitting Mode, comprehensive accidental-touch lock, guarded destructive jumps,
+-- and validated session persistence. Paired with spec.feature.
+
+------------------------------------------------------------
+-- External Entities
+------------------------------------------------------------
+
+external entity PatternConfig {
+    pattern_id: String
+    neck_cast_on: Integer
+    neck_rows: Integer
+    yoke_flat_rows: Integer
+    yoke_total_rows: Integer
+    underarm_cast_on: Integer
+    body_rounds: Integer
+    hem_dec_sts: Integer
+    hem_rows: Integer
+    sleeve_held_sts: Integer
+    sleeve_pickup_sts: Integer
+    sleeve_dec_cycle: Integer
+    sleeve_dec_repeats: Integer
+    sleeve_extra_plain: Integer
+    cuff_dec_sts: Integer
+    cuff_rows: Integer
+    meters_per_gram: Decimal
+    meters_per_stockinette_st: Decimal
+    meters_per_rolled_edge_st: Decimal
+}
+
+------------------------------------------------------------
+-- Entities
+------------------------------------------------------------
+
+entity KnittingSession {
+    pattern: PatternConfig
+    mode: planning | active
+    locked: Boolean
+    current_step: Integer
+    main_rows: Integer
+    stripe_rows: Integer
+    on_hand_main_g: Decimal
+    on_hand_stripe_g: Decimal
+    on_hand_trim_g: Decimal
+    last_undo_step: Integer?
+    persistence_available: Boolean
+}
+
+entity ConstructionStep {
+    step_number: Integer
+    section: neck | yoke_flat | yoke_round | body | hem | left_sleeve | left_cuff | right_sleeve | right_cuff
+    color_role: main | stripe | trim
+    needle_mm: Decimal
+    active_sts: Integer
+    color_change: Boolean
+    needle_change: Boolean
+}
+
+entity YarnBudgetRole {
+    role: main | stripe | trim
+    stitches: Integer
+    meters: Decimal
+    grams: Decimal
+    safe_need_grams: Decimal
+    on_hand_grams: Decimal
+    coverage_ratio: Decimal
+    status: pass | tight | short
+    deficit_grams: Decimal
+}
+
+------------------------------------------------------------
+-- Rules
+------------------------------------------------------------
+
+rule StepRow {
+    when: StepRow(session, delta)
+    requires: delta = 1 or delta = -1
+    ensures:
+        session.current_step = clamp(session.current_step + delta, 1, 233)
+}
+
+rule ToggleMode {
+    when: SwitchMode(session, target_mode)
+    requires: target_mode = planning or target_mode = active
+    ensures:
+        session.mode = target_mode
+        session.current_step = old(session.current_step)
+}
+
+rule UpdateStripeRhythm {
+    when: SetStripeRhythm(session, main_rows, stripe_rows)
+    requires: session.mode = planning or session.locked = false
+    requires: main_rows >= 2 and main_rows <= 14
+    requires: stripe_rows >= 1 and stripe_rows <= 6
+    ensures:
+        session.main_rows = main_rows
+        session.stripe_rows = stripe_rows
+}
+
+rule JumpToStep {
+    when: JumpToStep(session, target_step)
+    requires: session.locked = false
+    requires: target_step >= 1 and target_step <= 233
+    ensures:
+        session.last_undo_step = old(session.current_step)
+        session.current_step = target_step
+}
+
+rule RequestDestructiveJump {
+    when: DestructiveJump(session, target_step, confirmed)
+    requires: session.locked = false
+    requires: target_step = 1 or target_step = 233
+    requires: confirmed = true
+    ensures:
+        session.last_undo_step = old(session.current_step)
+        session.current_step = target_step
+}
+
+rule UndoJump {
+    when: UndoJump(session)
+    requires: session.last_undo_step != null
+    ensures:
+        session.current_step = session.last_undo_step
+        session.last_undo_step = null
+}
+
+rule UpdateStashOnHand {
+    when: SetOnHandGrams(session, role, grams)
+    requires: grams >= 0
+    ensures:
+        role = main implies session.on_hand_main_g = grams
+        role = stripe implies session.on_hand_stripe_g = grams
+        role = trim implies session.on_hand_trim_g = grams
+}
+
+------------------------------------------------------------
+-- Invariants
+------------------------------------------------------------
+
+invariant ValidSessionBounds {
+    for s in KnittingSessions:
+        s.current_step >= 1 and s.current_step <= 233
+        and s.main_rows >= 2 and s.main_rows <= 14
+        and s.stripe_rows >= 1 and s.stripe_rows <= 6
+        and s.on_hand_main_g >= 0 and s.on_hand_stripe_g >= 0 and s.on_hand_trim_g >= 0
+}
+
+invariant LockProtectsMutationsInActiveMode {
+    for s in KnittingSessions:
+        s.mode = active and s.locked = true implies
+            no JumpToStep(s, _) and no DestructiveJump(s, _, _) and no SetStripeRhythm(s, _, _)
+}
+
+invariant YarnStatusClassification {
+    for b in YarnBudgetRoles:
+        (b.on_hand_grams >= b.safe_need_grams implies b.status = pass)
+        and (b.on_hand_grams >= b.grams and b.on_hand_grams < b.safe_need_grams implies b.status = tight)
+        and (b.on_hand_grams < b.grams implies b.status = short)
+}
+
+invariant ZeroOnHandZeroCoverage {
+    for b in YarnBudgetRoles:
+        b.on_hand_grams = 0 implies b.coverage_ratio = 0
+}
+
+------------------------------------------------------------
+-- Actors
+------------------------------------------------------------
+
+actor HomeKnitter {
+    identified_by: KnittingSession where true
+}

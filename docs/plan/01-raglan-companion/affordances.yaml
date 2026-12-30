@@ -1,0 +1,131 @@
+# Neuloa Slice 01 UX & Tool Contract (framework-free affordances).
+# One contract: human UI, agent tools, and test vocabulary.
+slice: 01-raglan-companion
+version: 1
+
+audience:
+  knitter: home knitter planning stripe ratios & yarn stash budgets, and stepping rows hands-safely
+
+actions:
+  ReadSimulationState:
+    intent: Read the current session state, derived 233-step timeline summary, active step inspector, clean-ending check, and yarn budget
+    submit: Refresh
+    audience: [knitter]
+    readOnly: true
+    call: {method: GET, path: /api/state}
+    tool: {name: readSimulationState}
+
+  SwitchMode:
+    intent: Switch between Planning Mode (full garment preview & stripe/stash editing) and Active Knitting Mode (above-the-fold locked sofa stepping)
+    submit: Switch mode
+    audience: [knitter]
+    input:
+      mode: {component: radio-group, type: mode, required: true, label: Mode}
+    outcomes:
+      ModeSwitched: {must: "Mode: {mode}."}
+    call: {method: POST, path: /api/mode, body: {mode: "{mode}"}}
+    tool: {name: switchMode}
+
+  SetStripeRhythm:
+    intent: Set Main and Stripe row counts (or apply presets 10/2, 8/2, 6/2) to recalculate stripes, clean endings, and yarn budget
+    submit: Apply stripe rhythm
+    audience: [knitter]
+    input:
+      mainRows:   {component: slider, type: integer, required: true, label: "Main yarn rows (Color A)", min: 2, max: 14}
+      stripeRows: {component: slider, type: integer, required: true, label: "Stripe yarn rows (Color B)", min: 1, max: 6}
+    outcomes:
+      StripeUpdated: {must: "{mainRows} Main / {stripeRows} Stripe."}
+    rejections:
+      Locked:     {must: "Unlock or switch to Planning Mode to edit stripes."}
+      OutOfRange: {must: "Main rows must be 2 to 14 and Stripe rows must be 1 to 6."}
+    call: {method: POST, path: /api/stripes, body: {mainRows: "{mainRows}", stripeRows: "{stripeRows}"}}
+    tool: {name: setStripeRhythm}
+
+  SetStashOnHand:
+    intent: Set available yarn weight in grams for Main, Stripe, or Trim to evaluate Pass, Tight, or Short coverage
+    submit: Update stash
+    audience: [knitter]
+    input:
+      main:   {component: spinbutton, type: number, required: true, label: "Main yarn on hand (g)"}
+      stripe: {component: spinbutton, type: number, required: true, label: "Stripe yarn on hand (g)"}
+      trim:   {component: spinbutton, type: number, required: true, label: "Trim yarn on hand (g)"}
+    outcomes:
+      StashUpdated: {must: "Yarn budget updated (4.2 m/g calibration)."}
+    rejections:
+      NegativeWeight: {must: "On-hand grams cannot be negative."}
+    call: {method: POST, path: /api/stash, body: {main: "{main}", stripe: "{stripe}", trim: "{trim}"}}
+    tool: {name: setStashOnHand}
+
+  StepRow:
+    intent: Advance (+1) or step back (-1) a single knitting row without unlocking the timeline scrubber
+    submit: Step
+    audience: [knitter]
+    input:
+      delta: {component: button, type: stepDelta, required: true, label: Step direction}
+    outcomes:
+      RowStepped: {must: "Step {currentStep} / 233"}
+    call: {method: POST, path: /api/step, body: {delta: "{delta}"}}
+    tool: {name: stepRow}
+
+  ToggleLock:
+    intent: Lock or unlock coarse timeline scrubbing, playback, row-log jumping, and destructive jumps
+    submit: Toggle lock
+    audience: [knitter]
+    input:
+      locked: {component: switch, type: boolean, required: true, label: Touch lock}
+    outcomes:
+      LockToggled: {must: "Touch lock {state}."}
+    call: {method: POST, path: /api/lock, body: {locked: "{locked}"}}
+    tool: {name: toggleLock}
+
+  JumpToStep:
+    intent: Jump directly to a specific step or section start when unlocked (with confirmation or undo for Reset/Finish)
+    submit: Jump
+    audience: [knitter]
+    input:
+      step:      {component: slider, type: integer, required: true, label: Timeline step, min: 1, max: 233}
+      confirmed: {component: checkbox, type: boolean, required: false, label: Confirm destructive jump}
+    outcomes:
+      StepJumped: {must: "Step {step} / 233"}
+    rejections:
+      Locked:               {must: "Unlock the timeline to jump to another step."}
+      ConfirmationRequired: {must: "Confirm Reset or Finish before overwriting your row position."}
+    call: {method: POST, path: /api/jump, body: {step: "{step}", confirmed: "{confirmed}"}}
+    tool: {name: jumpToStep}
+
+  UndoJump:
+    intent: Restore the previous step immediately after a Reset, Finish, or section jump
+    submit: Undo
+    audience: [knitter]
+    outcomes:
+      JumpUndone: {must: "Restored step {currentStep} / 233."}
+    call: {method: POST, path: /api/undo, body: {}}
+    tool: {name: undoJump}
+
+types:
+  mode:      {enum: [active, planning]}
+  stepDelta: {enum: [-1, 1]}
+
+screens:
+  Home:
+    path: /
+    offers: [ReadSimulationState, SwitchMode, StepRow, ToggleLock, JumpToStep, UndoJump, SetStripeRhythm, SetStashOnHand]
+    must:
+      heading: Neuloa
+      buttons: [Active Knitting, Planning, Previous row, Next row]
+    seen: Compact header with mode switch; Active Knitting puts garment preview and Row Inspector with zero-shift -/+ above the fold; Planning previews the full garment beside stripe controls and yarn budget
+
+ui:
+  action: card
+  submit: button
+  outcome: alert
+  refusal: alert
+  link: link
+  tokens: ../tokens.json
+  tokensOnly: true
+
+conformance:
+  - every slider, numeric input, tab, mode switch, and lock toggle has a programmatic ARIA role and accessible name
+  - editing an on-hand gram field never recreates the input element or drops focus
+  - locked state visually and programmatically disables timeline scrubbing, playback, row-log jumps, and stripe controls
+  - active-row visual indicator maintains >= 3:1 contrast against Main, Stripe, and Trim yarn colors

@@ -1,0 +1,139 @@
+# Neuloa Slice 03 UX & Tool Contract (framework-free affordances).
+# Extends Slice 01 and Slice 02 affordances with Multi-Project Management,
+# Parametric Top-Down Raglan Generation, Private Local Pattern Import,
+# Stash-to-Pattern Discovery, and Multi-Project Workspace Snapshots.
+slice: 03-projects-and-pattern-import
+version: 1
+
+audience:
+  knitter: home knitter managing multiple concurrent knitting projects, generating custom-gauge top-down raglans, importing external Nordic or booklet patterns privately, and discovering patterns matched to their yarn stash
+
+actions:
+  ReadProjects:
+    intent: Read all projects in the workspace (pinned Lille Stribe 6m plus custom parametric and imported projects), active project ID, per-project step progress, gauge, publisher, and available parametric size presets
+    submit: Refresh projects
+    audience: [knitter]
+    readOnly: true
+    call: {method: GET, path: /api/projects}
+    tool: {name: readProjects}
+
+  SelectProject:
+    intent: Switch the active knitting project without losing step progress, touch lock, stripe rhythm, or yarn role links in any other project
+    submit: Open project
+    audience: [knitter]
+    input:
+      projectId: {component: button, type: string, required: true, label: Project ID}
+    outcomes:
+      ProjectSelected: {must: "Active project: {title} (step {currentStep} / {totalSteps})."}
+    rejections:
+      NotFound: {must: "Project not found."}
+    call: {method: POST, path: /api/projects/select, body: {projectId: "{projectId}"}}
+    tool: {name: selectProject}
+
+  CreateParametricRaglan:
+    intent: Generate and activate a new Neuloa-owned Parametric Top-Down Raglan project from a baby-to-adult size preset, custom stitch/row gauge, needle size, stripe rhythm, and optional pre-linked stash yarn
+    submit: Generate raglan project
+    audience: [knitter]
+    input:
+      title:                {component: textbox, type: string, required: true, label: Project title}
+      sizePreset:           {component: select, type: sizePreset, required: true, label: Size preset}
+      gaugeStsPer10cm:      {component: spinbutton, type: number, required: true, label: "Stitch gauge (sts / 10 cm)", min: 8, max: 50}
+      gaugeRowsPer10cm:     {component: spinbutton, type: number, required: true, label: "Row gauge (rows / 10 cm)", min: 10, max: 70}
+      needleMm:             {component: spinbutton, type: number, required: true, label: "Main needle size (mm)", min: 1.5, max: 15}
+      edgeNeedleMm:         {component: spinbutton, type: number, required: false, label: "Edge needle size (mm)", min: 1.5, max: 15}
+      mainRows:             {component: spinbutton, type: integer, required: false, label: "Main stripe rows", min: 2, max: 14}
+      stripeRows:           {component: spinbutton, type: integer, required: false, label: "Contrast stripe rows", min: 1, max: 6}
+      prelinkStashEntryId:  {component: select, type: string, required: false, label: Pre-link Main stash yarn}
+    outcomes:
+      ParametricCreated: {must: "Created {title} ({totalSteps} steps, {totalStitches} stitches)."}
+    rejections:
+      InvalidParametricInput: {must: "Enter a title, positive stitch/row gauge (8-50 sts, 10-70 rows per 10 cm), and positive needle size (1.5-15 mm)."}
+    call: {method: POST, path: /api/projects/parametric, body: {title: "{title}", sizePreset: "{sizePreset}", gaugeStsPer10cm: "{gaugeStsPer10cm}", gaugeRowsPer10cm: "{gaugeRowsPer10cm}", needleMm: "{needleMm}", mainRows: "{mainRows}", stripeRows: "{stripeRows}", prelinkStashEntryId: "{prelinkStashEntryId}"}}
+    tool: {name: createParametricRaglan}
+
+  ImportLocalPattern:
+    intent: Privately import structured pattern metadata and ordered sections from a Nordic publisher (DROPS Design, Novita, Filcolana, Järbo, House of Yarn, Sandnes Garn) or personal notes into a local Neuloa project
+    submit: Import local pattern
+    audience: [knitter]
+    input:
+      title:                {component: textbox, type: string, required: true, label: Pattern title}
+      publisher:            {component: select, type: string, required: true, label: Publisher or source}
+      sourceLink:           {component: textbox, type: string, required: false, label: Optional pattern reference link}
+      yarnWeightGroup:      {component: textbox, type: string, required: false, label: Yarn weight or DROPS Yarn Group}
+      gaugeStsPer10cm:      {component: spinbutton, type: number, required: true, label: "Stitch gauge (sts / 10 cm)"}
+      gaugeRowsPer10cm:     {component: spinbutton, type: number, required: true, label: "Row gauge (rows / 10 cm)"}
+      needleMm:             {component: spinbutton, type: number, required: true, label: "Needle size (mm)"}
+      sections:             {component: structured-list, type: sectionList, required: true, label: Ordered pattern sections}
+      prelinkStashEntryId:  {component: select, type: string, required: false, label: Pre-link Main stash yarn}
+    outcomes:
+      PatternImported: {must: "Imported {title} ({totalSteps} steps across {sectionCount} sections)."}
+    rejections:
+      InvalidImportInput: {must: "Pattern title, publisher, positive gauge/needle specs, and at least one section with positive row count are required."}
+    call: {method: POST, path: /api/projects/import, body: {title: "{title}", publisher: "{publisher}", sourceLink: "{sourceLink}", yarnWeightGroup: "{yarnWeightGroup}", gaugeStsPer10cm: "{gaugeStsPer10cm}", gaugeRowsPer10cm: "{gaugeRowsPer10cm}", needleMm: "{needleMm}", sections: "{sections}", prelinkStashEntryId: "{prelinkStashEntryId}"}}
+    tool: {name: importLocalPattern}
+
+  DeleteProject:
+    intent: Delete a custom (non-pinned) knitting project after explicit user confirmation
+    submit: Delete project
+    audience: [knitter]
+    input:
+      projectId: {component: hidden, type: string, required: true, label: Project ID}
+      confirmed: {component: checkbox, type: boolean, required: true, label: Confirm project deletion}
+    outcomes:
+      ProjectDeleted: {must: "Deleted project {title}."}
+    rejections:
+      ConfirmationRequired: {must: "Confirm deletion before removing a project."}
+      PinnedProtected:      {must: "The pinned Lille Stribe (6m) starter project cannot be deleted."}
+      NotFound:             {must: "Project not found."}
+    call: {method: POST, path: /api/projects/delete, body: {projectId: "{projectId}", confirmed: "{confirmed}"}}
+    tool: {name: deleteProject}
+
+  DiscoverPatternsForYarn:
+    intent: Retrieve curated, filtered Nordic and international pattern catalog links matched to a stash entry's brand, Yarn Group, weight, and gauge, plus one-action pre-filled project launch defaults
+    submit: Find patterns for this yarn
+    audience: [knitter]
+    readOnly: true
+    input:
+      entryId: {component: hidden, type: string, required: true, label: Stash entry ID}
+    outcomes:
+      CatalogsMatched: {must: "Matched {matchCount} pattern catalogs for {entryId}."}
+    rejections:
+      NotFound: {must: "Stash entry not found."}
+    call: {method: GET, path: /api/stash-inventory/{entryId}/discover}
+    tool: {name: discoverPatternsForYarn}
+
+types:
+  mode:       {enum: [active, planning, stash, projects]}
+  sizePreset: {enum: [6m, 12m, 2y, adult_s, adult_m, adult_l]}
+
+screens:
+  Home:
+    path: /
+    offers:
+      - ReadSimulationState
+      - ReadConstructionSteps
+      - SwitchMode
+      - StepRow
+      - ToggleLock
+      - JumpToStep
+      - UndoJump
+      - SetStripeRhythm
+      - SetStashOnHand
+      - ReadStashInventory
+      - AddStashEntry
+      - UpdateStashEntry
+      - LinkRoleToStash
+      - ExportWorkspaceSnapshot
+      - ImportWorkspaceSnapshot
+      - ReadProjects
+      - SelectProject
+      - CreateParametricRaglan
+      - ImportLocalPattern
+      - DeleteProject
+      - DiscoverPatternsForYarn
+    layout:
+      - Top header mode switcher offers Active Knitting, Planning, Stash, and Projects; switching modes preserves the active project's currentStep and locked state
+      - Touch lock toggle is visible ONLY in Active Knitting Mode and hidden in Planning, Stash, and Projects modes
+      - Projects mode displays the active and saved project cards (with Pinned badge on Lille Stribe 6m, progress percentage, step count, gauge, and confirmation-guarded Delete for custom projects), a New Parametric Raglan builder, and an Import Local Pattern form (with explicit privacy/copyright notice)
+      - Stash mode cards expose a "Find Patterns for This Yarn" action opening curated Nordic and international catalog links (DROPS Design, Novita, Filcolana, Järbo, House of Yarn, Ravelry) alongside one-action "Start Parametric Project with {id}" and "Import Pattern with {id}" launchers
+      - Active Knitting Mode keeps its exact uncluttered above-the-fold sofa layout across pinned, parametric, and imported projects

@@ -107,9 +107,45 @@
    "name": "Invalid snapshot files are rejected cleanly and Stash mode never disrupts Active Knitting ergonomics",
    "rule": "Portable workspace snapshots preserve knitting progress and stash atomically with corruption safety",
    "source": "docs/plan/02-yarn-stash-and-backup/spec.feature:61"
+  },
+  {
+   "id": "03-001",
+   "name": "Default pinned Lille Stribe 6m project loads and switching across multiple projects preserves independent progress",
+   "rule": "Knitters manage multiple concurrent knitting projects while preserving Lille Stribe 6m as the pinned starter project",
+   "source": "docs/plan/03-projects-and-pattern-import/spec.feature:11"
+  },
+  {
+   "id": "03-002",
+   "name": "Parametric top-down raglan generator builds a valid multi-size custom-gauge timeline and refuses invalid dimensions",
+   "rule": "Knitters manage multiple concurrent knitting projects while preserving Lille Stribe 6m as the pinned starter project",
+   "source": "docs/plan/03-projects-and-pattern-import/spec.feature:20"
+  },
+  {
+   "id": "03-003",
+   "name": "Importing a structured external Nordic pattern creates a private multi-section project playable in Active Knitting Mode",
+   "rule": "Local user-initiated pattern import brings external Nordic or personal booklet patterns into the private workspace without republishing copyrighted text",
+   "source": "docs/plan/03-projects-and-pattern-import/spec.feature:31"
+  },
+  {
+   "id": "03-004",
+   "name": "Sandnes Garn booklet or personal pattern notes can be imported locally and linked to matching stash yarns",
+   "rule": "Local user-initiated pattern import brings external Nordic or personal booklet patterns into the private workspace without republishing copyrighted text",
+   "source": "docs/plan/03-projects-and-pattern-import/spec.feature:39"
+  },
+  {
+   "id": "03-005",
+   "name": "Find Patterns for This Yarn surfaces curated Nordic catalog links and launches a pre-linked project in one action",
+   "rule": "Stash-to-pattern discovery bridges owned yarns to matching catalogs and new projects while preserving workspace continuity and ergonomics",
+   "source": "docs/plan/03-projects-and-pattern-import/spec.feature:49"
+  },
+  {
+   "id": "03-006",
+   "name": "Custom project deletion requires confirmation, Projects mode preserves Active Knitting ergonomics, and workspace snapshots restore all projects atomically",
+   "rule": "Stash-to-pattern discovery bridges owned yarns to matching catalogs and new projects while preserving workspace continuity and ergonomics",
+   "source": "docs/plan/03-projects-and-pattern-import/spec.feature:58"
   }
  ],
  "counts": {
-  "total": 18
+  "total": 24
  }
 }

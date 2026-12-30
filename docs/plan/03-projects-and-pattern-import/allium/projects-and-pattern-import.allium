@@ -1,0 +1,244 @@
+-- allium: 3
+-- docs/plan/03-projects-and-pattern-import/allium/projects-and-pattern-import.allium
+--
+-- Scope: Slice 03 (projects-and-pattern-import). Stack-free behavioural model of
+-- the multi-project knitting workspace (preserving pinned Lille Stribe 6m), the
+-- Parametric Top-Down Raglan generator (Q1/Q3), private user-initiated local
+-- pattern import (Q11), stash-to-pattern catalog discovery, and atomic
+-- multi-project portable workspace snapshots (Q10). Paired with spec.feature.
+
+------------------------------------------------------------
+-- External Entities
+------------------------------------------------------------
+
+external entity SizePreset {
+    preset_id: 6m | 12m | 2y | adult_s | adult_m | adult_l
+    label: String
+    chest_cm: Decimal
+    neck_cm: Decimal
+    yoke_depth_cm: Decimal
+    body_length_cm: Decimal
+    sleeve_length_cm: Decimal
+    edge_height_cm: Decimal
+}
+
+external entity PatternCatalogSource {
+    source_id: drops_design | novita | filcolana | jarbo | house_of_yarn | ravelry
+    publisher_name: String
+    languages: String
+    reference_link_template: String
+}
+
+------------------------------------------------------------
+-- Entities
+------------------------------------------------------------
+
+entity ImportedSection {
+    section_index: Integer
+    name: String
+    row_count: Integer
+    stitches_per_row: Integer?
+    color_role: main | stripe | trim
+    needle_mm: Decimal
+    instructions: String
+}
+
+entity ParametricSpec {
+    size_preset: 6m | 12m | 2y | adult_s | adult_m | adult_l
+    chest_cm: Decimal
+    neck_cm: Decimal
+    yoke_depth_cm: Decimal
+    body_length_cm: Decimal
+    sleeve_length_cm: Decimal
+    edge_height_cm: Decimal
+    edge_needle_mm: Decimal
+}
+
+entity ProjectState {
+    current_step: Integer
+    locked: Boolean
+    main_rows: Integer
+    stripe_rows: Integer
+    on_hand_main_g: Decimal
+    on_hand_stripe_g: Decimal
+    on_hand_trim_g: Decimal
+    role_links: RoleStashLinks
+    last_undo_step: Integer?
+}
+
+entity KnittingProject {
+    id: String
+    title: String
+    kind: pinned_preset | parametric_raglan | imported_local
+    pinned: Boolean
+    publisher: String
+    source_link: String?
+    yarn_weight_group: String?
+    gauge_sts_per_10cm: Decimal
+    gauge_rows_per_10cm: Decimal
+    needle_mm: Decimal
+    parametric_spec: ParametricSpec?
+    imported_sections: List<ImportedSection>?
+    total_steps: Integer
+    total_stitches: Integer
+    state: ProjectState
+}
+
+entity DiscoveryCatalogMatch {
+    source_id: drops_design | novita | filcolana | jarbo | house_of_yarn | ravelry
+    publisher_name: String
+    match_reason: String
+    languages: String
+    discovery_link: String
+}
+
+entity MultiProjectWorkspace {
+    active_mode: active | planning | stash | projects
+    active_project_id: String
+    projects: List<KnittingProject>
+    stash_entries: Set<StashEntry>
+}
+
+entity MultiProjectSnapshot {
+    format_version: Integer
+    exported_at: String
+    active_mode: active | planning | stash | projects
+    active_project_id: String
+    projects: List<KnittingProject>
+    stash_entries: Set<StashEntry>
+}
+
+------------------------------------------------------------
+-- Derived Values
+------------------------------------------------------------
+
+derived ProgressPercent(project) =
+    if project.total_steps <= 1 then 100
+    else round(((project.state.current_step - 1) / (project.total_steps - 1)) * 100)
+
+derived ActiveProject(workspace) =
+    find(p in workspace.projects where p.id = workspace.active_project_id)
+
+derived ProjectGaugeCompatibility(linked_entry, project) =
+    if linked_entry = null then unlinked
+    else if linked_entry.gauge_sts_per_10cm = null then unknown
+    else if abs(linked_entry.gauge_sts_per_10cm - project.gauge_sts_per_10cm) <= 1.5 then match
+    else mismatch
+
+derived ParametricMetersPerStitch(project, is_edge) =
+    if project.kind = pinned_preset then
+        (if is_edge then 0.0150 else 0.0155)
+    else
+        (if is_edge then 0.0150 else 0.0155) * (28.0 / project.gauge_sts_per_10cm)
+
+------------------------------------------------------------
+-- Rules
+------------------------------------------------------------
+
+rule SwitchActiveProject {
+    when: SelectProject(workspace, project_id)
+    requires: exists(p in workspace.projects where p.id = project_id)
+    ensures:
+        workspace.active_project_id = project_id
+        -- Every non-active project keeps its own current_step, locked flag,
+        -- stripe rhythm, on_hand grams, and role_links untouched.
+}
+
+rule CreateParametricRaglanProject {
+    when: CreateParametricRaglan(workspace, title, size_preset, gauge_sts, gauge_rows, needle_mm, main_rows, stripe_rows, prelink_stash_entry_id)
+    requires: trim(title) != ""
+    requires: gauge_sts >= 8 and gauge_sts <= 50
+    requires: gauge_rows >= 10 and gauge_rows <= 70
+    requires: needle_mm >= 1.5 and needle_mm <= 15.0
+    requires: main_rows >= 2 and main_rows <= 14
+    requires: stripe_rows >= 1 and stripe_rows <= 6
+    requires: prelink_stash_entry_id = null or prelink_stash_entry_id in workspace.stash_entries
+    ensures:
+        new_project.kind = parametric_raglan
+        new_project.pinned = false
+        new_project.publisher = "Neuloa Parametric Raglan"
+        new_project.total_steps > 0
+        new_project.state.current_step = 1
+        new_project.state.locked = true
+        new_project.state.role_links.main_entry_id = prelink_stash_entry_id
+        -- Generated steps conserve stitch counts across neck, +8 raglan yoke rounds,
+        -- underarm split, body, hem, tapered sleeves, and cuffs.
+        workspace.projects.add(new_project)
+        workspace.active_project_id = new_project.id
+}
+
+rule ImportLocalPatternProject {
+    when: ImportLocalPattern(workspace, title, publisher, source_link, yarn_weight_group, gauge_sts, gauge_rows, needle_mm, sections, prelink_stash_entry_id)
+    requires: trim(title) != ""
+    requires: trim(publisher) != ""
+    requires: gauge_sts > 0 and gauge_rows > 0 and needle_mm > 0
+    requires: count(sections) >= 1
+    requires: all(s in sections: trim(s.name) != "" and s.row_count >= 1)
+    requires: prelink_stash_entry_id = null or prelink_stash_entry_id in workspace.stash_entries
+    ensures:
+        new_project.kind = imported_local
+        new_project.pinned = false
+        new_project.total_steps = sum(s.row_count for s in sections)
+        new_project.state.current_step = 1
+        new_project.state.locked = true
+        new_project.state.role_links.main_entry_id = prelink_stash_entry_id
+        workspace.projects.add(new_project)
+        workspace.active_project_id = new_project.id
+}
+
+rule DeleteCustomProject {
+    when: DeleteProject(workspace, project_id, confirmed)
+    requires: exists(p in workspace.projects where p.id = project_id)
+    requires: project(project_id).pinned = false
+    requires: confirmed = true
+    ensures:
+        workspace.projects.remove(project_id)
+        if workspace.active_project_id = project_id then
+            workspace.active_project_id = "lille-stribe-6m"
+}
+
+rule DiscoverPatternsForStashYarn {
+    when: FindPatternsForYarn(workspace, entry_id)
+    requires: entry_id in workspace.stash_entries
+    ensures:
+        returns ordered DiscoveryCatalogMatch list for DROPS Design, Novita, Filcolana,
+        Järbo, House of Yarn, and Ravelry matched by entry brand, Yarn Group, weight,
+        needle size, and stitch gauge, plus pre-filled launch defaults for parametric
+        or local pattern creation with prelink_stash_entry_id = entry_id
+}
+
+rule ImportMultiProjectSnapshot {
+    when: ImportSnapshot(workspace, candidate)
+    requires: valid_snapshot_structure(candidate)
+    requires: all_stash_entries_valid(candidate.stash_entries)
+    requires: all_projects_valid(candidate.projects)
+    requires: exists(p in candidate.projects where p.id = "lille-stribe-6m" and p.pinned = true)
+    requires: exists(p in candidate.projects where p.id = candidate.active_project_id)
+    ensures:
+        workspace.projects = validated(candidate.projects)
+        workspace.active_project_id = candidate.active_project_id
+        workspace.active_mode = candidate.active_mode
+        workspace.stash_entries = validated(candidate.stash_entries)
+        -- Atomic: any validation failure leaves existing projects and stash unchanged.
+}
+
+------------------------------------------------------------
+-- Invariants
+------------------------------------------------------------
+
+invariant PinnedDefaultProjectAlwaysPresent {
+    exists(p in workspace.projects where p.id = "lille-stribe-6m" and p.pinned = true and p.total_steps = 233 and p.total_stitches = 22124)
+}
+
+invariant ActiveProjectAlwaysValid {
+    exists(p in workspace.projects where p.id = workspace.active_project_id)
+}
+
+invariant PerProjectStepBounds {
+    for p in workspace.projects:
+        p.state.current_step >= 1 and p.state.current_step <= p.total_steps
+}
+
+invariant TouchLockHiddenOutsideActiveMode {
+    workspace.active_mode in { planning, stash, projects } implies touch_lock_control_hidden
+}

@@ -81,6 +81,15 @@ Record every legitimate `harness/oracle.sh record` update here (spec growth must
 additions-only in `harness/oracle/checklist.golden.json`, removing only the previous
 `"total"` line):
 
+**2026-12-30: Slice 03 added (`03-projects-and-pattern-import`, 18 → 24 items).**
+Slice `03-projects-and-pattern-import` authored from
+`raw/sources/2026-12-30-pattern-sources-landscape.md` and
+`docs/wiki/pages/projects-and-pattern-import.md` with 6 stamped scenarios
+(`03-001`..`03-006`), and `harness/oracle.sh record` updated
+`harness/oracle/checklist.golden.json` from 18 to 24 items (pure additions; all 18
+Slice 01 + Slice 02 items and `scoreboard-01.golden` unchanged). No shared harness tool
+changed.
+
 **2026-12-30: Slice 02 added (`02-yarn-stash-and-backup`, 12 → 18 items).**
 Slice `02-yarn-stash-and-backup` authored from `raw/sources/2026-12-21-yarn-stash-inventory.md`
 and `docs/wiki/pages/yarn-stash-inventory.md` with 6 stamped scenarios (`02-001`..`02-006`),

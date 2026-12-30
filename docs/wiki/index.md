@@ -29,6 +29,10 @@ The captured sources are:
 - `raw/sources/2026-12-30-usability-audit.md`: verified desktop, mobile, domain, and
   accessibility usability audit of the live *Lille Stribe* 6m prototype grounded in a
   Nordic home-knitter persona (`UX-01`–`UX-21`).
+- `raw/sources/2026-12-30-pattern-sources-landscape.md`: discovery capture of Nordic and
+  international pattern publishers (DROPS Design, Novita, Filcolana, Järbo, House of Yarn,
+  Lankava, Titityy, Tin Can Knits, Hobbii, Purl Soho, Knitty, Sandnes Garn, Ravelry),
+  copyright boundaries, and three clean project-ingestion paths.
 
 Every factual claim in a wiki page carries a footnote naming the specific source and
 section or line range it comes from. When sources conflict, the page says so explicitly
@@ -65,6 +69,11 @@ cannot be expressed as configuration is a design bug, not an exception to hard-c
   projecting into Flat Front View, Current Row Inspector, and Row-by-Row Log; accidental-
   touch scrubber locking with zero-shift `−`/`+` steppers; color/needle transition alerts;
   phase-specific stitch breakdowns; and bilingual abbreviations.
+- [Projects and pattern import](pages/projects-and-pattern-import.md): multi-project
+  knitting workspaces, Neuloa-owned parametric top-down raglan generation across baby and
+  adult sizes with custom gauge, copyright-safe user-initiated local pattern import from
+  Nordic and international publishers or personal booklets, and stash-matched pattern
+  discovery.
 
 ## Open tensions
 

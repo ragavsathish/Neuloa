@@ -13,8 +13,8 @@ entrypoints here:
 
 Run `./harness/verify.sh` from the repository root to ratify this build at any time.
 Run `node impl/build-static.js` to emit a client-only static bundle into `impl/dist/`
-(backed by browser `localStorage`, suitable for GitHub Pages and Google Sites `By URL`
-embeds).
+(backed by offline browser SQLite 3 WASM via `sql.js` persisted to `IndexedDB`, suitable
+for GitHub Pages and Google Sites `By URL` embeds; see `spikes/browser-sqlite-wasm/`).
 
 Note: `impl/` is listed in `FENCED_PATHS` in `harness/config.sh` and is physically removed
 by `./harness/fence.sh` when cutting a fresh clean room.

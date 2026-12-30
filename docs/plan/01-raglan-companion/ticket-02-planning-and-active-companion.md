@@ -17,28 +17,40 @@ Cites: `docs/plan/01-raglan-companion/plan.md`, `docs/plan/01-raglan-companion/s
 
 1. **Mode switcher (`Active Knitting` vs `Planning`)** with compact top chrome keeping
    garment preview, Current Row Inspector, and `−`/`+` steppers above the fold in Active
-   Knitting Mode on both desktop and mobile viewports. Inactive mode panels and inactive
+   Knitting Mode on both desktop and mobile viewports (preserving a compact `6m (68 cl)`
+   pattern badge beside `Neuloa` on mobile, `P6`). Inactive mode panels and inactive
    confirmation banners must be strictly hidden from display and interaction (never
    leaking Planning stripe presets/sliders or empty confirm banners into Active Knitting
-   Mode).
+   Mode). Hide the Active Knitting touch-lock toggle while in Planning Mode so header
+   state never contradicts editable Planning controls (`P1`).
 2. **Planning Mode workspace:**
    - Full-garment finished stripe preview without altering `currentStep`.
    - Stripe presets (`10/2`, `8/2`, `6/2`), Main (`2–14`) and Stripe (`1–6`) sliders,
      stripe count summary, and clean-ending status.
    - Yarn Budget cards disclosing `4.2 m/g` calibration, displaying coverage bars
-     (`0%` at `0 g`), and updating in place without recreating input controls or dropping
-     focus on multi-digit / decimal edits.
+     (`0%` at `0 g`), updating in place without recreating input controls or dropping
+     focus on multi-digit / decimal edits, binding numeric+unit pairs (`12.9 g`, `54 m`)
+     so unit symbols never orphan onto a new line on `390 px` mobile (`P6`), and using
+     compact vertical rhythm so Stripe Rhythm plus all 3 color cards (`Main`, `Stripe`,
+     `Trim`) fit cleanly inside a `1280×800` laptop viewport (`P5`).
 3. **Active Knitting Mode workspace:**
    - Locked by default: visually and programmatically disables timeline scrubber,
      playback, row-log jumping, and stripe mutations (and keeps Planning controls hidden
      while in Active Knitting Mode).
    - Generous (`≥44×44 px`) zero-shift `−` / `+` steppers anchored above the variable
-     stitch breakdown grid; guarded `Reset` and `Finish` (confirmation or single-click
-     Undo); playback pauses at Step 233; monotonic phase numbering (`Phase 6` Left Sleeve
-     & Cuff, `Phase 7` Right Sleeve & Cuff).
+     stitch breakdown grid; guarded `Reset` and `Finish` (confirmation before overwriting,
+     plus single-click Undo); unlocked Row-by-Row Log section jumps (including `Neck`)
+     jump directly and surface `Undo`; destructive confirmation and `Undo` banners never
+     stack simultaneously; `Undo` includes an explicit dismiss control and auto-clears
+     after a subsequent single step (`−`/`+`, `P3`); playback pauses at Step 233;
+     monotonic phase numbering (`Phase 6` Left Sleeve & Cuff, `Phase 7` Right Sleeve &
+     Cuff).
 4. **Derived views & accessibility:**
    - Garment Flat Front View with high-contrast dual-tone active-row indicator (`≥3:1` on
-     Main, Stripe, and Trim), collision-free Guides toggle, and aligned sleeves.
+     Main, Stripe, and Trim), collision-free Guides toggle (with `R Sleeve` / `L Sleeve`
+     labels placed cleanly outside the outer edges of the knitted sleeves and toggled
+     with `Guides`, `P2`), and aligned sleeves. Hide the `Guides` control whenever the
+     `Row-by-Row Log` tab is active (`P4`).
    - Row-by-Row Log with section jump buttons covering all 9 sections (`Neck`, `Yoke
      Flat`, `Yoke Round`, `Body`, `Hem`, `Left Sleeve`, `Left Cuff`, `Right Sleeve`,
      `Right Cuff`) and verified scroll-into-view that places the target step visibly

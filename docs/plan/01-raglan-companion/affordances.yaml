@@ -137,5 +137,9 @@ conformance:
   - editing an on-hand gram field never recreates the input element or drops focus
   - locked state visually and programmatically disables timeline scrubbing, playback, row-log jumps, and stripe controls
   - inactive mode panels (Planning stripe/budget controls while in Active Knitting Mode) and inactive confirmation banners are strictly hidden from visual display and pointer/keyboard interaction, keeping Active Knitting garment preview and Row Inspector above the fold on desktop and mobile
+  - the Active Knitting touch-lock toggle is hidden while in Planning Mode (or clearly scoped to Active Knitting) so header state never contradicts editable Planning controls (P1)
+  - sleeve orientation labels sit outside the knitted sleeve fabric and toggle cleanly with Guides, and the Guides control is hidden whenever the Row-by-Row Log tab is active (P2, P4)
+  - destructive confirmation and Undo banners never stack simultaneously; Undo offers an explicit dismiss control and auto-clears after a subsequent single-step advance or retreat, while unlocked section quick-jumps (including Neck) jump immediately with Undo and Reset/Finish buttons require explicit confirmation (P3, SPEC-GAP-01)
+  - Planning Mode Stripe Rhythm and all three Yarn Budget cards fit cleanly within a 1280x800 laptop viewport without clipping the Trim card, and numeric weight/length pairs never orphan their unit symbol onto a new line on 390px mobile viewports (P5, P6)
   - jumping to any of the 9 sections in the Row-by-Row Log places the target step visibly inside the log viewport (never overshot above or clipped below the visible scroll window)
   - active-row visual indicator maintains >= 3:1 contrast against Main, Stripe, and Trim yarn colors

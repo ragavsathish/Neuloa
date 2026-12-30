@@ -12,6 +12,9 @@ entrypoints here:
   within the gate's 10-second boot budget)
 
 Run `./harness/verify.sh` from the repository root to ratify this build at any time.
+Run `node impl/build-static.js` to emit a client-only static bundle into `impl/dist/`
+(backed by browser `localStorage`, suitable for GitHub Pages and Google Sites `By URL`
+embeds).
 
 Note: `impl/` is listed in `FENCED_PATHS` in `harness/config.sh` and is physically removed
 by `./harness/fence.sh` when cutting a fresh clean room.

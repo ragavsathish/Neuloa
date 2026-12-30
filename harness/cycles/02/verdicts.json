@@ -1,0 +1,62 @@
+[
+  {
+    "id": "01-001",
+    "verdict": "pass",
+    "evidence": "GET /api/steps returns 233 ordered steps matching all milestone stitch counts: Phase 1 Neckband (1-5) 82 sts on 2.5 mm; Phase 2 Flat Keyhole Yoke (6-21) 82->138 sts; Phase 3 Round Yoke (22-46) joins In the Round at step 22 -> 242 sts; Phase 4 Body (47-102) holds 51/sleeve + 3 CO/side = 146 body sts; Phase 5 Rolled Hem (103-107) 132 sts on 2.5 mm; Phase 6 Left Sleeve (108-165) 55->47 sts + Left Cuff (166-170) 40 sts on 2.5 mm; Phase 7 Right Sleeve (171-228) 55->47 sts + Right Cuff (229-233) 40 sts on 2.5 mm."
+  },
+  {
+    "id": "01-002",
+    "verdict": "pass",
+    "evidence": "At step 6 (Phase 2 Flat Keyhole Yoke), API and rendered Current Row Inspector raise both COLOR CHANGE and NEEDLE 3 mm alerts (colorChange=true, needleChange=true, needleMm=3), display both English and Swedish (SE:) instructions, and show all 5 yoke breakdown sections: R BACK 15, R SLEEVE 11, FRONT 30, L SLEEVE 11, L BACK 15."
+  },
+  {
+    "id": "01-003",
+    "verdict": "pass",
+    "evidence": "Switching stripe rhythm from 10/2 (Yoke 3, Body 5, 5 per sleeve) to 6/2 updates counts to Yoke 5, Body 7, 7 per sleeve in both API and UI, and keeps step 47 (Body round 1), step 108 (Left Sleeve round 1), and step 171 (Right Sleeve round 1) identically aligned on colorKey=main, cyclePos=1, stripeIdx=41 (also verified aligned at 5/2 straddling ratio: stripe, cyclePos=6)."
+  },
+  {
+    "id": "01-004",
+    "verdict": "pass",
+    "evidence": "At 10/2, clean-ending validation passes for Body (56 rounds, Main) and Sleeves (58 rounds, Main). At 8/2, Body passes while Sleeves warn ('End on Stripe color (Pale Light Blue) before the Trim cuffs—adjust stripe rhythm or sleeve length'), with zero bogus ±2 round adjustment advice in API or UI."
+  },
+  {
+    "id": "01-005",
+    "verdict": "pass",
+    "evidence": "Default 10/2 yarn budget computes Main 17154 sts / 265.89 m / 63.3 g base / 69.6 g (+10%), Stripe 3500 sts / 54.25 m / 12.9 g base / 14.2 g (+10%), Trim 1470 sts / 22.05 m / 5.3 g base / 5.8 g (+10%), Total 22124 sts / 81.473 g (~81.5 g), and explicitly discloses '4.2 m/g (Filcolana Arwetta: 210 m / 50 g)' in both API and Planning Mode UI."
+  },
+  {
+    "id": "01-006",
+    "verdict": "pass",
+    "evidence": "Character-by-character typing in Planning Mode (#inputStashMain '80', #inputStashStripe '13.5', #inputStashTrim '10' then '0') preserved document.activeElement across every keystroke, updated live without Enter/blur, and classified Main 80 g as Pass (+10% safe), Stripe 13.5 g as Tight (<10% buffer), Trim 10 g as Pass (+10% safe), and Trim 0 g as Short 5.3 g with 'Coverage: 0%' and bar style 'width: 0%;'."
+  },
+  {
+    "id": "01-007",
+    "verdict": "pass",
+    "evidence": "Starting at Active step 25 (partial canvas: 2462 Main / 410 Stripe / 1357 Trim px), switching to Planning Mode and selecting preset 6/2 previews the full finished garment across yoke, body, and sleeves (21139 Main / 8938 Stripe / 4248 Trim px) with note 'Saved knitting progress: Step 25 / 233', and returning to Active Knitting Mode preserves Row 25 / 233 with 6/2 stripes."
+  },
+  {
+    "id": "01-008",
+    "verdict": "pass",
+    "evidence": "Fresh Active Knitting Mode opens at step 1 with touch lock enabled (aria-checked='true'); #planningWorkspace (all presets, sliders, stash inputs) and inactive #destructiveConfirmBanner / #undoBanner are strictly hidden (display:none); scrubber, Play, Reset, Finish, section jumps, and stripe controls are disabled. Garment canvas, 48x48px −/+ steppers, and #inspInstruction fit above the fold on both desktop 1280x800 (canvas bottom 583, steppers bottom 134.9, instr bottom 299.3 <= 800) and mobile 390x844 (canvas bottom 388.7, steppers bottom 468.5, instr bottom 654.8 <= 844, scrollWidth 390). Stepping 1->2->1->6 while locked had 0 px vertical shift on #btnPrev and #btnNext, with #btnPrev disabled at step 1."
+  },
+  {
+    "id": "01-009",
+    "verdict": "pass",
+    "evidence": "At unlocked step 47, clicking Reset or Finish opens #destructiveConfirmBanner without losing step 47; confirming Reset moves to step 1 and reveals #btnUndoJump which restores step 47; POST /api/jump {step:1} without confirmed:true returns HTTP 409 ConfirmationRequired. Clicking Play at step 233 pauses cleanly at step 233 after 1.5s without wrapping to step 1."
+  },
+  {
+    "id": "01-010",
+    "verdict": "pass",
+    "evidence": "All 9 section jump buttons (Neck, Yoke Flat, Yoke Round, Body, Hem, Left Sleeve, Left Cuff, Right Sleeve, Right Cuff) exist, sync Inspector, Canvas, and Log (Right Sleeve -> Row 171 / 233), and after smooth-scroll stabilization every single one of the 9 section jumps (verified across 45 desktop jumps and all 9 mobile 390x844 jumps, forward and backward) positions the target row inside #constructionLogList's viewport (rowRect.top >= listRect.top - 1 and rowRect.bottom <= listRect.bottom + 1)."
+  },
+  {
+    "id": "01-011",
+    "verdict": "pass",
+    "evidence": "Advancing to step 12, selecting 8/2 stripes, and setting Main on-hand to 75 g persisted across full browser reload (Row 12 / 233, 8/2, main=75). Out-of-range inputs (stripeRows:0 -> 409, mainRows:99 -> 409, step:999 -> 409, main:-5 -> 400, locked stripe edit -> 409) were rejected cleanly with zero NaN/undefined and an intact row inspector."
+  },
+  {
+    "id": "01-012",
+    "verdict": "pass",
+    "evidence": "All interactive controls in Active and Planning modes have programmatic accessible names and ARIA roles/states (radiogroup/radio aria-checked, tablist/tab aria-selected, switch aria-checked); active-row marker renders dual-tone #1F1A17 + #FFFFFF halo pixels on Trim, Main, and Stripe rows (contrast 13.76:1 vs Main #F5E6A8, 9.78:1 vs Stripe #A8C8D8, 3.11:1 / 5.54:1 vs Trim #C82828); zero console/page errors and zero >=400 HTTP responses including /favicon.ico."
+  }
+]

@@ -1,0 +1,100 @@
+{
+ "items": [
+  {
+   "id": "01-001",
+   "name": "Default Lille Stribe 6m configuration produces 233 steps with exact milestone stitch counts",
+   "rule": "Top-down raglan construction derives all 233 steps and milestone stitch counts from configuration",
+   "source": "docs/plan/01-raglan-companion/spec.feature:11",
+   "verdict": "pass",
+   "evidence": "GET /api/steps returned 233 ordered steps (1..233): Phase 1 Neckband steps 1-5 at 82 sts on 2.5 mm; Phase 2 Flat Keyhole Yoke steps 6-21 growing 82->138 sts across 7 increases (steps 8,10,12,14,16,18,20); Phase 3 Round Yoke steps 22-46 joining In the Round on step 22 and growing 146->242 sts across 20 total increases (35/51/70/51/35); Phase 4 Body steps 47-102 holding 51/sleeve with 3 underarm CO/side for 146 sts; Phase 5 Hem steps 103-107 decreasing to 132 sts on 2.5 mm; Left Sleeve 108-165 picking up 4 sts (55->47 sts across 4 decreases at 119,131,143,155) + Left Cuff 166-170 at 40 sts (2.5 mm); Right Sleeve 171-228 (55->47 sts across 4 decreases at 182,194,206,218) + Right Cuff 229-233 at 40 sts (2.5 mm)."
+  },
+  {
+   "id": "01-002",
+   "name": "Transition steps raise color and needle alerts with bilingual instructions and phase breakdowns",
+   "rule": "Top-down raglan construction derives all 233 steps and milestone stitch counts from configuration",
+   "source": "docs/plan/01-raglan-companion/spec.feature:24",
+   "verdict": "pass",
+   "evidence": "At Step 6 (Phase 2 Flat Keyhole Yoke), GET /api/steps and the rendered Current Row Inspector both display colorChange=true (COLOR badge) and needleChange=true (3 mm badge), both English ('Switch to 3 mm & Butter Yellow. Setup Row 1 (RS)...') and Swedish ('SE: Byt till 3 mm & färg A (gul)...') instructions, and the 5-section yoke breakdown: R BACK 15 sts, R SLEEVE 11 sts, FRONT 30 sts, L SLEEVE 11 sts, L BACK 15 sts (total 82)."
+  },
+  {
+   "id": "01-003",
+   "name": "Changing stripe rhythm recalculates stripe counts while keeping both sleeves aligned to the body split",
+   "rule": "Periodic stripe rhythm aligns sleeves to the underarm split and validates clean endings",
+   "source": "docs/plan/01-raglan-companion/spec.feature:34",
+   "verdict": "pass",
+   "evidence": "Changing stripe rhythm from 10/2 to 6/2 in Planning Mode updated stripeCounts from yoke=3,body=5,perSleeve=5 to yoke=5,body=7,perSleeve=7. Step 47 (Body rnd 1), Step 108 (Left Sleeve rnd 1), and Step 171 (Right Sleeve rnd 1) matched identically at colorRole='main', stripeIndex=41, stripeCyclePos=1 ('Color A (Butter Yellow) · Row 2 of 6'), with 0 alignment mismatches across all 56/58 body/sleeve rounds (also verified at 5/3 via sliders: stripeIndex=41, stripeCyclePos=2)."
+  },
+  {
+   "id": "01-004",
+   "name": "Clean-ending validation distinguishes passing main-color endings from stripe-against-trim warnings",
+   "rule": "Periodic stripe rhythm aligns sleeves to the underarm split and validates clean endings",
+   "source": "docs/plan/01-raglan-companion/spec.feature:41",
+   "verdict": "pass",
+   "evidence": "At 10/2, cleanEnding reported Body (56 rounds) lastColorRole='main' (clean=true) and Sleeves (58 rounds) lastColorRole='main' (clean=true, allClean=true). Switching to 8/2 updated cleanEnding to warn on Sleeves: lastColorRole='stripe', clean=false, allClean=false ('Sleeves (58 rounds): Warning — end on Stripe color (Pale Light Blue) right before the Trim cuffs'), without invalid ±2 round hints."
+  },
+  {
+   "id": "01-005",
+   "name": "Default 10/2 timeline calculates exact stitch-summed yarn requirements and discloses meterage calibration",
+   "rule": "Yarn budget sums every simulated stitch into meters, grams, coverage, and three-tier status",
+   "source": "docs/plan/01-raglan-companion/spec.feature:52",
+   "verdict": "pass",
+   "evidence": "At default 10/2, GET /api/state and Planning UI yarn budget reported metersPerGram=4.2 ('Calibrated at 4.2 m/g (Filcolana Arwetta (210 m / 50 g))'), Main 17154 sts / 266 m / 63.3 g base / 69.6 g +10% buffer, Stripe 3500 sts / 54 m / 12.9 g base / 14.2 g +10% buffer, Trim 1470 sts / 22 m / 5.3 g base / 5.8 g +10% buffer, and total 22124 sts / ~81.5 g."
+  },
+  {
+   "id": "01-006",
+   "name": "Stash gram updates classify Pass, Tight, and Short accurately with intuitive coverage and stable input focus",
+   "rule": "Yarn budget sums every simulated stitch into meters, grams, coverage, and three-tier status",
+   "source": "docs/plan/01-raglan-companion/spec.feature:62",
+   "verdict": "pass",
+   "evidence": "In Planning Mode at 10/2, typing '1','3','.','5' keystroke-by-keystroke into #stash-stripe preserved document.activeElement === original input element on every keystroke (same DOM node, no blur). On-hand classifications and coverage verified: Main=80 g -> Pass (+10% safe), 100%; Stripe=13.5 g -> Tight (<10% buffer), 95% (below 14.2 g safe); Trim=10 g -> Pass (+10% safe), 100%; Trim=0 g -> Short 5.3 g, 0% coverage."
+  },
+  {
+   "id": "01-007",
+   "name": "Planning Mode previews the full finished garment without altering the saved active row step",
+   "rule": "Planning Mode and Active Knitting Mode separate stripe preview from locked sofa stepping",
+   "source": "docs/plan/01-raglan-companion/spec.feature:73",
+   "verdict": "pass",
+   "evidence": "With Active Knitting Mode at Step 25, switching to Planning Mode and selecting 6/2 rendered the full finished garment across yoke, body, hem, sleeves, and cuffs on #sweaterCanvas (lower body pixel [125,159,176,255] vs ghost [230,219,207,122] at step 25 Active; preview.fullGarment=true, preview.renderedUntilStep=233) while preserving 'Saved active row: Step 25 / 233'; returning to Active Mode kept Step 25 / 233."
+  },
+  {
+   "id": "01-008",
+   "name": "Active Knitting Mode starts locked against accidental touches while keeping single-step controls active",
+   "rule": "Planning Mode and Active Knitting Mode separate stripe preview from locked sofa stepping",
+   "source": "docs/plan/01-raglan-companion/spec.feature:80",
+   "verdict": "fail",
+   "evidence": "Although Active Mode defaults to Touch lock ON (aria-checked='true'), disables #rowScrubber/#btnPlay/#btnReset/#btnFinish and all 242 #panelLog buttons, and keeps 48x48 px -/+ steppers at a zero-shift top=100 px across phases 1..171 (advancing 1->2 while locked and returning 2->1), CSS display:flex overrides the HTML [hidden] attribute on #planningWorkspace, #planningPreviewHeading, and #confirmJumpBanner. Consequently, in Active Locked Mode, the stripe ratio presets (10/2, 8/2, 6/2 at 178x44 px) and stripe sliders (#sliderMainRows, #sliderStripeRows at 551x32 px) remain visibly rendered, functionally enabled (disabled=false, aria-disabled=null), and clickable (sending POST /api/stripes which only fails server-side with 423 Locked); on a 390x844 mobile viewport this also pushes #sweaterCanvas down to y=2841 px."
+  },
+  {
+   "id": "01-009",
+   "name": "Destructive jumps require confirmation or undo and playback pauses cleanly at step 233",
+   "rule": "Planning Mode and Active Knitting Mode separate stripe preview from locked sofa stepping",
+   "source": "docs/plan/01-raglan-companion/spec.feature:88",
+   "verdict": "pass",
+   "evidence": "At Step 47 unlocked in Active Mode, clicking Reset kept currentStep=47 and populated #confirmJumpBanner ('Reset to Step 1? Your current position is Step 47.' with Confirm/Cancel); API POST /api/jump {step:1} without confirmed=true returned 409 ConfirmationRequired. Confirming jumped to Step 1 and displayed 'Undo to Step 47'; clicking Undo restored Step 47. At Step 233, clicking Play stayed at Step 233 / 233 without wrapping to Step 1 (and Play from Step 231 advanced to 233 and paused cleanly)."
+  },
+  {
+   "id": "01-010",
+   "name": "Stepping and section jumps keep all derived views synchronized and cover every section",
+   "rule": "One timeline drives garment view, inspector, and row-by-row log with validated persistence",
+   "source": "docs/plan/01-raglan-companion/spec.feature:98",
+   "verdict": "fail",
+   "evidence": "All 9 section jump buttons (Neck, Yoke Flat, Yoke Round, Body, Hem, Left Sleeve, Left Cuff, Right Sleeve, Right Cuff) exist in #panelLog and update step/inspector/canvas together (Right Sleeve -> Step 171 Phase 7 Right Sleeve). However, #constructionLogList fails to scroll the active row into view on 7 of 9 section jumps (Yoke Flat, Yoke Round, Body, Hem, Left Sleeve, Left Cuff, Right Sleeve): because list.offsetTop (351 px) is not subtracted from active.offsetTop (10170 px at step 171), scrollTop overshoots to 10014 px, placing Step 171 at activeTop=155.8 px (195 px above listTop=350.8 px) so only Steps 174-181 are visible in the log viewport."
+  },
+  {
+   "id": "01-011",
+   "name": "Session state persists across reloads and rejects or clamps invalid inputs safely",
+   "rule": "One timeline drives garment view, inspector, and row-by-row log with validated persistence",
+   "source": "docs/plan/01-raglan-companion/spec.feature:106",
+   "verdict": "pass",
+   "evidence": "Setting step 12, stripe ratio 8/2, and Main stash 75 persisted across full page.reload() (Step 12 / 233, 8 / 2, #stash-main=75). Submitting out-of-range/invalid API inputs (mainRows=0/99/null, step=999/0/-5/'xyz', negative/non-numeric grams, delta=5, mode='invalid') returned HTTP 400 (OutOfRange/NegativeWeight/InvalidDelta/InvalidMode) without mutating state or producing NaN/blank inspector; typing -10 in #stash-main displayed an inline alert ('On-hand grams cannot be negative.') with no NaN and retained 80 on server and reload."
+  },
+  {
+   "id": "01-012",
+   "name": "Controls expose accessible names and states and the active-row marker stands out on every yarn color",
+   "rule": "Interactive controls are programmatically accessible and visually legible",
+   "source": "docs/plan/01-raglan-companion/spec.feature:116",
+   "verdict": "pass",
+   "evidence": "All 11 form/mode/tab/lock/slider controls, preset buttons (aria-pressed), Guides toggle (aria-pressed='true'), progressbars, and live regions (role='status'/'alert', aria-live='polite') expose programmatic roles, names, and states (0 unnamed controls). On #sweaterCanvas, the active-row marker (#1F1A17 bar with #FFFFFF halo and end triangles) achieves >=3:1 WCAG contrast on all three yarn colors: 13.76:1 vs Main (#F5E6A8), 9.78:1 vs Stripe (#A8C8D8), and 3.11:1 direct / 5.54:1 halo / 17.24:1 ink-to-halo vs Trim (#C82828); active log row uses #2B2520 on #FFF9EB (14.41:1) with #1F1A17 border."
+  }
+ ]
+}

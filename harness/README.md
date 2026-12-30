@@ -81,6 +81,13 @@ Record every legitimate `harness/oracle.sh record` update here (spec growth must
 additions-only in `harness/oracle/checklist.golden.json`, removing only the previous
 `"total"` line):
 
+**2026-12-30: Cycle 01 baseline scored (`10/12` pass) and `scoreboard-01.golden` recorded.**
+First independent different-model clean-room cycle on `01-raglan-companion` (`source_commit`
+`5a034a04659f7be4881d82f376bee1af687c2c7b`, `controller_commit`
+`d13c1f02ff31802fc49f6c8d18695c00b058f4f8`) filed `harness/cycles/01/scores.json` (`10/12`),
+and `harness/oracle.sh record` recorded `harness/oracle/scoreboard-01.golden`. No existing
+checklist item moved and no shared harness tool changed.
+
 **2026-12-30: initial Slice 01 golden recorded (`01-raglan-companion`, 12 items).**
 Slice `01-raglan-companion` authored from `raw/` and `docs/wiki/` with 12 stamped scenarios
 (`01-001`..`01-012`), and `harness/oracle.sh record` recorded the initial

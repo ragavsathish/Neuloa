@@ -8,12 +8,20 @@ audience:
 
 actions:
   ReadSimulationState:
-    intent: Read the current session state, derived 233-step timeline summary, active step inspector, clean-ending check, and yarn budget
+    intent: Read the compact current session state, derived 233-step summary, active step inspector, clean-ending check, and yarn budget
     submit: Refresh
     audience: [knitter]
     readOnly: true
     call: {method: GET, path: /api/state}
     tool: {name: readSimulationState}
+
+  ReadConstructionSteps:
+    intent: Read the full ordered list of all 233 generated construction steps
+    submit: Read steps
+    audience: [knitter]
+    readOnly: true
+    call: {method: GET, path: /api/steps}
+    tool: {name: readConstructionSteps}
 
   SwitchMode:
     intent: Switch between Planning Mode (full garment preview & stripe/stash editing) and Active Knitting Mode (above-the-fold locked sofa stepping)
@@ -128,4 +136,6 @@ conformance:
   - every slider, numeric input, tab, mode switch, and lock toggle has a programmatic ARIA role and accessible name
   - editing an on-hand gram field never recreates the input element or drops focus
   - locked state visually and programmatically disables timeline scrubbing, playback, row-log jumps, and stripe controls
+  - inactive mode panels (Planning stripe/budget controls while in Active Knitting Mode) and inactive confirmation banners are strictly hidden from visual display and pointer/keyboard interaction, keeping Active Knitting garment preview and Row Inspector above the fold on desktop and mobile
+  - jumping to any of the 9 sections in the Row-by-Row Log places the target step visibly inside the log viewport (never overshot above or clipped below the visible scroll window)
   - active-row visual indicator maintains >= 3:1 contrast against Main, Stripe, and Trim yarn colors

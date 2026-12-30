@@ -41,7 +41,14 @@ resumes at the exact stripe index immediately following the yoke (`yokeTotalRows
 stripes across the upper sleeves stay visually aligned with the body below the underarm
 split.[^align]
 
+When reporting per-section contrast-stripe counts (`Yoke`, `Body`, `per Sleeve`), a
+contrast stripe is counted in a section whenever it begins within that section (`pos ==
+mainRows`) **or** continues across the section boundary on round 1 of Body or Sleeves
+(`r == 1` and color is Stripe), avoiding undercounting stripes that straddle the
+yoke-to-body split.[^straddle]
+
 [^align]: `raw/sources/2026-12-30-lille-stribe-6m-prototype.html`, lines 559, 628 (`stripeIdx = s.yokeTotalRows + (r - 1)` for both body and each sleeve).
+[^straddle]: `raw/sources/2026-12-30-usability-audit.md`, `UX-20` (19 slider configurations where a contrast stripe straddles the yoke-to-body boundary).
 
 ---
 

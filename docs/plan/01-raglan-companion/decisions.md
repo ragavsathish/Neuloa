@@ -46,3 +46,32 @@ Slice 01 matches the prototype's clean-ending pass/warn verdicts (`10/2` passes 
 and Sleeves; `8/2` warns on Sleeves) for oracle parity, while removing the mathematically
 wrong hardcoded `"adjust by ±2 rounds"` message (`UX-09`). Requiring a `≥2`-row Main
 buffer and editable body/sleeve round counts stays open in `Q7` for Slice 02.
+
+## D6: Cycle 01 findings folded back before Cycle 02 (2026-12-30)
+
+Cycle 01 (`source_commit` `5a034a04659f7be4881d82f376bee1af687c2c7b`) passed the ratifying
+gate (`12/12` builder tests, live domain probe green) and scored **`10/12`** under
+independent different-model black-box grading (`harness/cycles/01/scores.json`). Two UI
+defects and three spec/instrument clarifications were folded back before Cycle 02 while
+holding the 12-item checklist denominator fixed:
+
+1. **Inactive mode & banner hiding (`01-008` fail):** Inactive Planning panels and
+   inactive confirmation banners leaked visually into Active Locked Mode, leaving stripe
+   presets/sliders clickable and pushing the mobile garment view far below the fold.
+   `affordances.yaml` and `ticket-02` now require inactive mode panels and banners to be
+   strictly hidden from both visual display and interaction.
+2. **Row-by-Row Log viewport scroll alignment (`01-010` fail):** Section jumps overshot
+   the log viewport on 7 of 9 sections, leaving the target row above the visible scroll
+   area. `affordances.yaml` and `ticket-02` now require every section jump to land the
+   target row visibly inside the log container's viewport.
+3. **API split & probe transport:** Added `ReadConstructionSteps` (`GET /api/steps`)
+   beside compact `ReadSimulationState` (`GET /api/state`) in `affordances.yaml`, and
+   updated `harness/probe.sh` to read `/api/state` via standard input rather than a
+   command-line argument (preventing OS argument-length limits on full payloads).
+4. **Monotonic sleeve phase numbering & straddling-stripe count:** Adopted monotonic phase
+   numbering (`Phase 6` Left Sleeve & Cuff, `Phase 7` Right Sleeve & Cuff) per `UX-18`,
+   and documented the straddling-stripe count rule in
+   `docs/wiki/pages/stripe-rhythm-and-yarn-budget.md` so contrast stripes starting at or
+   continuing into round 1 of Body/Sleeves are counted consistently. *Pruned:* altering
+   existing `@item-01-001`..`@item-01-012` scenario lines (kept intact so Cycle 02 diffs
+   cleanly against Cycle 01 on the same 12 shared items).

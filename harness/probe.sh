@@ -32,13 +32,13 @@ STATE="$(curl -sf "$URL/api/state")" || {
   exit 1
 }
 
-python3 -c '
+printf '%s' "$STATE" | python3 -c '
 import json, sys
-data = json.loads(sys.argv[1])
+data = json.load(sys.stdin)
 blob = json.dumps(data)
 if "233" not in blob or "22124" not in blob:
     sys.exit(1)
-' "$STATE" || {
+' || {
   echo "GET $URL/api/state did not report the Lille Stribe 6m 233-step / 22124-stitch domain state"
   exit 1
 }

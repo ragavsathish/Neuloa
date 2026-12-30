@@ -1,0 +1,125 @@
+# Neuloa Slice 02 UX & Tool Contract (framework-free affordances).
+# Extends Slice 01 affordances with Stash Inventory, Role-to-Stash Linking,
+# and Portable Workspace Snapshot Export/Import.
+slice: 02-yarn-stash-and-backup
+version: 1
+
+audience:
+  knitter: home knitter managing a partially unlabeled Nordic yarn stash, linking yarns into project budgets, and backing up workspace state across devices
+
+actions:
+  ReadStashInventory:
+    intent: Read the yarn stash entries, derived summary counts (entries, skeins, confirmed, partial, obscured, unlabeled), and the 7-yarn verified Nordic reference catalog
+    submit: Refresh stash
+    audience: [knitter]
+    readOnly: true
+    call: {method: GET, path: /api/stash-inventory}
+    tool: {name: readStashInventory}
+
+  AddStashEntry:
+    intent: Add a new yarn ball or skein to the stash (including unlabeled balls with only color, texture/weight, location, and quantity)
+    submit: Add yarn
+    audience: [knitter]
+    input:
+      color:          {component: textbox, type: string, required: true, label: Color description}
+      textureWeight:  {component: textbox, type: string, required: true, label: Texture / weight class}
+      location:       {component: textbox, type: string, required: true, label: Storage location}
+      quantity:       {component: spinbutton, type: number, required: true, label: Estimated skeins}
+      confidence:     {component: select, type: confidence, required: false, label: Identification confidence}
+      brand:          {component: textbox, type: string, required: false, label: Brand}
+      yarnLine:       {component: textbox, type: string, required: false, label: Yarn line}
+      knownGrams:     {component: spinbutton, type: number, required: false, label: Weighed grams}
+      referenceId:    {component: select, type: string, required: false, label: Verified Nordic yarn}
+      notes:          {component: textbox, type: string, required: false, label: Notes}
+    outcomes:
+      EntryAdded: {must: "Added {id} to yarn stash."}
+    rejections:
+      InvalidEntry: {must: "Color, location, positive quantity, and non-negative grams are required."}
+    call: {method: POST, path: /api/stash-inventory, body: {color: "{color}", textureWeight: "{textureWeight}", location: "{location}", quantity: "{quantity}"}}
+    tool: {name: addStashEntry}
+
+  UpdateStashEntry:
+    intent: Update an existing stash entry, weigh it in grams, or identify an obscured/unlabeled entry from the 7-yarn Nordic reference catalog
+    submit: Save yarn
+    audience: [knitter]
+    input:
+      id:             {component: hidden, type: string, required: true, label: Entry ID}
+      confidence:     {component: select, type: confidence, required: false, label: Identification confidence}
+      referenceId:    {component: select, type: string, required: false, label: Verified Nordic yarn}
+      knownGrams:     {component: spinbutton, type: number, required: false, label: Weighed grams}
+      quantity:       {component: spinbutton, type: number, required: false, label: Estimated skeins}
+      location:       {component: textbox, type: string, required: false, label: Storage location}
+      notes:          {component: textbox, type: string, required: false, label: Notes}
+    outcomes:
+      EntryUpdated: {must: "Updated {id}."}
+    rejections:
+      NotFound:       {must: "Stash entry not found."}
+      InvalidUpdate:  {must: "Quantity must be positive and weighed grams cannot be negative."}
+    call: {method: POST, path: /api/stash-inventory/update, body: {id: "{id}"}}
+    tool: {name: updateStashEntry}
+
+  LinkRoleToStash:
+    intent: Link or unlink a stash entry (YRN-01..YRN-N) to a project yarn role (Main, Stripe, or Trim) in Planning Mode
+    submit: Link yarn
+    audience: [knitter]
+    input:
+      role:    {component: select, type: yarnRole, required: true, label: Yarn role}
+      entryId: {component: select, type: string, required: false, label: Linked stash entry}
+    outcomes:
+      RoleLinked:   {must: "Linked {entryId} to {role}."}
+      RoleUnlinked: {must: "Unlinked {role} back to manual grams (4.2 m/g)."}
+    rejections:
+      NotFound: {must: "Selected stash entry was not found."}
+    call: {method: POST, path: /api/role-link, body: {role: "{role}", entryId: "{entryId}"}}
+    tool: {name: linkRoleToStash}
+
+  ExportWorkspaceSnapshot:
+    intent: Export the entire workspace (knitting session progress, stripe rhythm, role links, and all yarn stash entries) as a single portable backup file
+    submit: Export backup
+    audience: [knitter]
+    readOnly: true
+    call: {method: GET, path: /api/snapshot}
+    tool: {name: exportWorkspaceSnapshot}
+
+  ImportWorkspaceSnapshot:
+    intent: Restore a previously exported portable workspace snapshot atomically, rejecting corrupted or malformed files without altering current state
+    submit: Import backup
+    audience: [knitter]
+    input:
+      snapshot: {component: file-input, type: snapshot, required: true, label: Workspace snapshot file}
+    outcomes:
+      SnapshotImported: {must: "Workspace restored ({totalEntries} stash entries, step {currentStep} / 233)."}
+    rejections:
+      InvalidSnapshot: {must: "Invalid or corrupted backup file. Existing workspace was not changed."}
+    call: {method: POST, path: /api/snapshot/import, body: "{snapshot}"}
+    tool: {name: importWorkspaceSnapshot}
+
+types:
+  mode:       {enum: [active, planning, stash]}
+  confidence: {enum: [confirmed, partial, obscured, unlabeled]}
+  yarnRole:   {enum: [main, stripe, trim]}
+
+screens:
+  Home:
+    path: /
+    offers:
+      - ReadSimulationState
+      - SwitchMode
+      - StepRow
+      - ToggleLock
+      - JumpToStep
+      - UndoJump
+      - SetStripeRhythm
+      - SetStashOnHand
+      - ReadStashInventory
+      - AddStashEntry
+      - UpdateStashEntry
+      - LinkRoleToStash
+      - ExportWorkspaceSnapshot
+      - ImportWorkspaceSnapshot
+    layout:
+      - Top header mode switcher offers Active Knitting, Planning, and Stash; switching mode preserves currentStep and locked state
+      - Touch lock toggle is visible ONLY in Active Knitting Mode and hidden in both Planning and Stash modes
+      - Stash view displays live summary metrics (36 entries, 39 skeins, 5 confirmed, 2 partial, 5 obscured, 24 unlabeled initially), confidence filter chips, search box, add-yarn form, editable stash cards/rows with Nordic reference catalog identification, and a clearly separated Backup & Restore panel (Export / Import snapshot)
+      - Planning Mode Yarn Budget cards each expose an optional Stash Yarn selector beside the manual On hand (g) input; verified links display meterage (m/g) and a gauge match/mismatch badge against 28 sts / 3.0 mm; unlabeled/unweighed links display an explicit unverified-weight notice with 4.2 m/g fallback while keeping manual gram input editable without focus loss
+      - Active Knitting Mode keeps its exact Slice 01 uncluttered above-the-fold sofa layout with zero stash or backup clutter

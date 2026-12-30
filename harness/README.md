@@ -81,6 +81,13 @@ Record every legitimate `harness/oracle.sh record` update here (spec growth must
 additions-only in `harness/oracle/checklist.golden.json`, removing only the previous
 `"total"` line):
 
+**2026-12-30: Slice 02 added (`02-yarn-stash-and-backup`, 12 → 18 items).**
+Slice `02-yarn-stash-and-backup` authored from `raw/sources/2026-12-21-yarn-stash-inventory.md`
+and `docs/wiki/pages/yarn-stash-inventory.md` with 6 stamped scenarios (`02-001`..`02-006`),
+and `harness/oracle.sh record` updated `harness/oracle/checklist.golden.json` from 12 to 18
+items (pure additions; all 12 Slice 01 items and `scoreboard-01.golden` unchanged). No shared
+harness tool changed.
+
 **2026-12-30: Cycle 01 baseline scored (`10/12` pass) and `scoreboard-01.golden` recorded.**
 First independent different-model clean-room cycle on `01-raglan-companion` (`source_commit`
 `5a034a04659f7be4881d82f376bee1af687c2c7b`, `controller_commit`

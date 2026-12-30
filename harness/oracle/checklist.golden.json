@@ -71,9 +71,45 @@
    "name": "Controls expose accessible names and states and the active-row marker stands out on every yarn color",
    "rule": "Interactive controls are programmatically accessible and visually legible",
    "source": "docs/plan/01-raglan-companion/spec.feature:116"
+  },
+  {
+   "id": "02-001",
+   "name": "Seeded 36-entry Nordic yarn stash loads with exact confidence counts and supports filtering",
+   "rule": "The home yarn stash captures incomplete identification honestly with live derived metrics",
+   "source": "docs/plan/02-yarn-stash-and-backup/spec.feature:9"
+  },
+  {
+   "id": "02-002",
+   "name": "Adding an unlabeled yarn and identifying an obscured entry via the Nordic catalog persists across reloads",
+   "rule": "The home yarn stash captures incomplete identification honestly with live derived metrics",
+   "source": "docs/plan/02-yarn-stash-and-backup/spec.feature:19"
+  },
+  {
+   "id": "02-003",
+   "name": "Linking verified stash yarns to budget roles applies actual meterage and reports gauge compatibility",
+   "rule": "Stash-linked project budgets use verified meterage and flag gauge or weight gaps honestly",
+   "source": "docs/plan/02-yarn-stash-and-backup/spec.feature:32"
+  },
+  {
+   "id": "02-004",
+   "name": "Linking an unlabeled unweighed stash entry warns instead of fabricating weight and allows unlinking",
+   "rule": "Stash-linked project budgets use verified meterage and flag gauge or weight gaps honestly",
+   "source": "docs/plan/02-yarn-stash-and-backup/spec.feature:40"
+  },
+  {
+   "id": "02-005",
+   "name": "Exporting and importing a workspace snapshot restores knitting progress and stash edits across reloads",
+   "rule": "Portable workspace snapshots preserve knitting progress and stash atomically with corruption safety",
+   "source": "docs/plan/02-yarn-stash-and-backup/spec.feature:51"
+  },
+  {
+   "id": "02-006",
+   "name": "Invalid snapshot files are rejected cleanly and Stash mode never disrupts Active Knitting ergonomics",
+   "rule": "Portable workspace snapshots preserve knitting progress and stash atomically with corruption safety",
+   "source": "docs/plan/02-yarn-stash-and-backup/spec.feature:61"
   }
  ],
  "counts": {
-  "total": 12
+  "total": 18
  }
 }

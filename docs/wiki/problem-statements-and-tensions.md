@@ -23,7 +23,7 @@ Parametric multi-size and custom-gauge generation moves to Slice 02.
 
 ## Q2: Bridging skein-counted / unlabeled yarn stash with gram-based yarn budgeting
 
-**Status:** OPEN (deferred to Slice 02 per D1; Slice 01 discloses `4.2 m/g` calibration explicitly)
+**Status:** RESOLVED FOR SLICE 02 (2026-12-30 → `docs/plan/02-yarn-stash-and-backup/decisions.md` D1)
 
 **Context.** In the captured yarn stash inventory (`36` entries / `39` skeins), `24`
 entries are unlabeled (`67%`), `5` have obscured labels, and quantities are tracked in
@@ -33,10 +33,13 @@ numeric `On hand (g)` per color role and assumes `4.2 m/g` (Filcolana Arwetta).[
 Meanwhile, the 7 verified yarns in the stash span `2.00 m/g` (DROPS Karisma) to
 `4.70 m/g` (Sandnes Garn Sunday).[^q2-catalog]
 
-**Options for Slice 02:**
-1. Allow both manual gram entry and stash-linked assignment (pulling known yarn meterage
-   `m/g` and flagging unweighed/unlabeled entries).
-2. Require weighing unlabeled balls into grams before linking to a project budget.
+**Resolution.** Slice 02 adopts Option 1: each color role supports both direct manual gram
+entry (preserving Slice 01 parity) and optional stash-linked assignment. Linking a verified
+entry applies its known meterage (`m/g`), derives available grams from skein weight ×
+quantity (or weighed grams), and flags gauge compatibility against the pattern's
+`28 sts / 10 cm` (`3.0 mm`) target. Linking an unlabeled or unweighed entry never
+fabricates weight or meterage: it keeps manual gram entry open, discloses the `4.2 m/g`
+fallback, and flags the entry as needing a scale weight.
 
 [^q2-stash]: `raw/sources/2026-12-21-yarn-stash-inventory.md`, § "Sheet: Summary & Sources" → "Summary Metrics" and § "Sheet: Yarn Inventory".
 [^q2-proto]: `raw/sources/2026-12-30-lille-stribe-6m-prototype.html`, lines 346, 385–389, 1230–1275.
@@ -140,12 +143,15 @@ resolution instruction on rolled hem and cuff rounds.[^q9-audit]
 
 ## Q10: Standalone persistence & offline resilience
 
-**Status:** RESOLVED FOR SLICE 01 (2026-12-30 → `docs/plan/01-raglan-companion/decisions.md` D3)
+**Status:** RESOLVED FOR SLICE 01 & SLICE 02 (2026-12-30 → `01-raglan-companion/decisions.md` D3, `02-yarn-stash-and-backup/decisions.md` D2)
 
 **Resolution.** Slice 01 validates and clamps all restored state values on load, persists
 knitting progress (`currentStep`, lock state, mode, stripe ratio, and on-hand yarn
 weights) reliably across reloads, surfaces an explicit warning if persistence is
 unavailable, and runs self-contained with zero required third-party runtime dependencies
-so multi-day sofa or cabin knitting works offline.[^q10-audit]
+so multi-day sofa or cabin knitting works offline.[^q10-audit] Slice 02 extends this with
+a single-file **portable workspace snapshot** export and atomic import (carrying session
+progress, role-to-stash links, and the full yarn stash inventory) while rejecting
+corrupted or malformed snapshot files cleanly without altering active state.
 
 [^q10-audit]: `raw/sources/2026-12-30-usability-audit.md`, `UX-02`, `UX-20`, and §4 `Q10`.

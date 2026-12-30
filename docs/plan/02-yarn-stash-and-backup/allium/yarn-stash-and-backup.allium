@@ -1,0 +1,157 @@
+-- allium: 3
+-- docs/plan/02-yarn-stash-and-backup/allium/yarn-stash-and-backup.allium
+--
+-- Scope: Slice 02 (yarn-stash-and-backup). Stack-free behavioural model of the
+-- 36-entry / 39-skein home yarn stash inventory, 7-line Nordic verified reference
+-- catalog, stash-linked project yarn budgeting with meterage & gauge checks, and
+-- atomic portable workspace snapshot export/import. Paired with spec.feature.
+
+------------------------------------------------------------
+-- External Entities
+------------------------------------------------------------
+
+external entity ReferenceYarn {
+    catalog_id: String
+    brand: String
+    yarn_line: String
+    weight_group: String
+    fiber_content: String
+    skein_grams: Decimal
+    skein_meters: Decimal
+    meters_per_gram: Decimal
+    needle_mm_label: String
+    gauge_sts_per_10cm: Decimal
+    gauge_label: String
+    care_instructions: String
+    source_url: String
+    retailer_url: String
+}
+
+------------------------------------------------------------
+-- Entities
+------------------------------------------------------------
+
+entity StashEntry {
+    id: String
+    confidence: confirmed | partial | obscured | unlabeled
+    brand: String
+    yarn_line: String
+    color: String
+    texture_weight: String
+    fiber_content: String
+    skein_grams: Decimal?
+    skein_meters: Decimal?
+    meters_per_gram: Decimal?
+    known_grams: Decimal?
+    needle_label: String?
+    gauge_sts_per_10cm: Decimal?
+    gauge_label: String?
+    care_instructions: String?
+    quantity: Decimal
+    location: String
+    reference_catalog_id: String?
+    notes: String
+}
+
+entity RoleStashLinks {
+    main_entry_id: String?
+    stripe_entry_id: String?
+    trim_entry_id: String?
+}
+
+entity WorkspaceSnapshot {
+    format_version: Integer
+    exported_at: String
+    session: KnittingSession
+    role_links: RoleStashLinks
+    stash_entries: Set<StashEntry>
+}
+
+------------------------------------------------------------
+-- Derived Values
+------------------------------------------------------------
+
+derived StashSummary {
+    total_entries: count(stash_entries)
+    total_skeins: sum(entry.quantity for entry in stash_entries)
+    confirmed_count: count(entry where entry.confidence = confirmed)
+    partial_count: count(entry where entry.confidence = partial)
+    obscured_count: count(entry where entry.confidence = obscured)
+    unlabeled_count: count(entry where entry.confidence = unlabeled)
+}
+
+derived AvailableGrams(entry) =
+    if entry.known_grams != null then entry.known_grams
+    else if entry.skein_grams != null then entry.skein_grams * entry.quantity
+    else null
+
+derived EffectiveMetersPerGram(linked_entry, default_mpg) =
+    if linked_entry != null and linked_entry.meters_per_gram != null
+        then linked_entry.meters_per_gram
+    else default_mpg
+
+derived GaugeCompatibility(linked_entry, target_sts) =
+    if linked_entry = null then unlinked
+    else if linked_entry.gauge_sts_per_10cm = null then unknown
+    else if abs(linked_entry.gauge_sts_per_10cm - target_sts) <= 1.5 then match
+    else mismatch
+
+------------------------------------------------------------
+-- Rules
+------------------------------------------------------------
+
+rule AddStashEntry {
+    when: AddStashEntry(color, texture_weight, location, quantity, optional_fields)
+    requires: color != "" and location != ""
+    requires: quantity > 0
+    requires: optional_fields.known_grams = null or optional_fields.known_grams >= 0
+    ensures:
+        new_entry.id = next_yrn_id()
+        new_entry.confidence = optional_fields.confidence or unlabeled
+        stash_entries.add(new_entry)
+}
+
+rule UpdateStashEntry {
+    when: UpdateStashEntry(entry_id, patch)
+    requires: entry_id in stash_entries
+    requires: patch.quantity = null or patch.quantity > 0
+    requires: patch.known_grams = null or patch.known_grams >= 0
+    ensures:
+        if patch.reference_catalog_id != null then
+            entry inherits verified brand, yarn_line, fiber_content, skein_grams,
+            skein_meters, meters_per_gram, needle_label, gauge_sts_per_10cm,
+            gauge_label, care_instructions from ReferenceYarn
+            and entry.confidence = confirmed
+        entry is updated with validated patch fields
+}
+
+rule LinkRoleToStash {
+    when: LinkRoleToStash(role, entry_id)
+    requires: role in { main, stripe, trim }
+    requires: entry_id = null or entry_id in stash_entries
+    ensures:
+        role_links[role] = entry_id
+        if entry_id != null and AvailableGrams(entry) != null then
+            session.on_hand[role] = AvailableGrams(entry)
+        -- If AvailableGrams(entry) is null (unlabeled/unweighed), existing manual
+        -- on_hand[role] is preserved rather than fabricated.
+}
+
+rule ExportWorkspaceSnapshot {
+    when: ExportSnapshot()
+    ensures:
+        returns WorkspaceSnapshot containing current session, role_links, and all stash_entries
+}
+
+rule ImportWorkspaceSnapshot {
+    when: ImportSnapshot(candidate)
+    requires: valid_snapshot_structure(candidate)
+    requires: valid_session_bounds(candidate.session)
+    requires: all_stash_entries_valid(candidate.stash_entries)
+    ensures:
+        session = sanitized(candidate.session)
+        role_links = validated(candidate.role_links, candidate.stash_entries)
+        stash_entries = validated(candidate.stash_entries)
+        -- Atomic: if any validation fails, existing session, role_links, and
+        -- stash_entries remain completely unchanged.
+}

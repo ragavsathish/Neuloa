@@ -3,3 +3,4 @@ __pycache__/
 server.log
 *.db
 .loyly-active-cycle.json
+impl/data/

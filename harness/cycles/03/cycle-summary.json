@@ -19,5 +19,5 @@
     "perceptual_checks": "P1-P6 all pass (visually verified on 10-frame Contact Sheet)",
     "delta_vs_cycle_02": "0 got better, 0 got worse (12/12 sustained + P1-P6 closed)"
   },
-  "acceptance": "ready-for-operator-acceptance (12/12 + P1-P6 visually verified; awaiting explicit promotion decision)"
+  "acceptance": "accepted-and-promoted (2026-12-30, operator decision; promoted into impl/ and ratified by ./harness/verify.sh)"
 }

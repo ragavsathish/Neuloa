@@ -99,3 +99,12 @@ before running Cycle 03 while keeping the 12-item checklist denominator fixed:
   orphan unit wraps on `390 px` mobile, and retain a compact `6m (68 cl)` pattern badge
   on mobile. *Pruned:* adding new scenarios to `spec.feature` (kept at 12 items so Cycle
   03 diffs cleanly against Cycle 02 on the identical denominator).
+
+## D8: Cycle 03 accepted and promoted into `impl/` (2026-12-30)
+
+Cycle 03 (`source_commit` `6b55400cddcdcf43d5643cceb933679d9c970c9e`) passed the ratifying
+gate (`./harness/verify.sh`), scored **`12/12`** under independent different-model
+black-box grading (`harness/cycles/03/scores.json`), and closed all six visual Contact
+Sheet findings (`P1`–`P6`). Per explicit operator acceptance (2026-12-30), Cycle 03 was
+promoted into `impl/` as the current accepted build product for Slice 01 (remaining
+disposable on future clean-room regenerations via `./harness/fence.sh`).

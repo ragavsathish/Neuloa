@@ -1,0 +1,62 @@
+[
+  {
+    "id": "01-001",
+    "verdict": "pass",
+    "evidence": "GET /api/steps returns 233 ordered steps with exact milestones: Phase 1 Neckband 1-5 (82 sts, 2.5 mm), Phase 2 Flat Keyhole Yoke 6-21 (82->138 sts, 7 raglan increases), Phase 3 Round Yoke 22-46 (joins In the Round at step 22 at 146 sts, grows to 242 sts across 13 increases = 20 total), Phase 4 Body 47-102 (146 body sts, 51 heldSleeve, 3 underarmCO/side), Phase 5 Rolled Hem 103-107 (132 sts, 2.5 mm), Phase 6 Left Sleeve 108-165 (55->47 sts, 4 decreases) + Left Cuff 166-170 (40 sts), Phase 7 Right Sleeve 171-228 (55->47 sts, 4 decreases) + Right Cuff 229-233 (40 sts)."
+  },
+  {
+    "id": "01-002",
+    "verdict": "pass",
+    "evidence": "Step 6 raises colorChange=true and needleChange=true (3 mm), provides bilingual EN ('Switch to 3 mm & Butter Yellow. Setup Row 1 (RS): K15 (R Back), PM, K11 (R Sleeve), PM, K30 (Front), PM, K11 (L Sleeve), PM, K15 (L Back) = 82 sts.') and SE ('Byt till 3 mm & färg A. Varv 1 (rätsidan): 15 rm (hö bak), M, 11 rm (hö ärm), M, 30 rm (fram), M, 11 rm (vä ärm), M, 15 rm (vä bak) = 82 m.') instructions, and exposes the 5-section yoke breakdown (rBack=15, rSleeve=11, front=30, lSleeve=11, lBack=15) in both API and rendered Row Inspector."
+  },
+  {
+    "id": "01-003",
+    "verdict": "pass",
+    "evidence": "Changing stripe rhythm from 10/2 to 6/2 updates stripe counts (yoke 3->5, body 5->7, sleeve 5->7) while steps 47 (Body rnd 1), 108 (Left Sleeve rnd 1), and 171 (Right Sleeve rnd 1) align identically on role='main', colorKey='yellow', cyclePos=1, stripeIndex=41."
+  },
+  {
+    "id": "01-004",
+    "verdict": "pass",
+    "evidence": "At 10/2, cleanEnding reports Body (56 rounds) and Sleeves (58 rounds) both clean=true ending on Main color. At 8/2, cleanEnding reports Sleeves clean=false warning ('Sleeves (58 rounds) end on Stripe color before the Trim cuffs — tune the stripe ratio for a clean Main ending.') with no invalid ±2 round advice."
+  },
+  {
+    "id": "01-005",
+    "verdict": "pass",
+    "evidence": "At 10/2, yarnBudget computes Main=17154 sts (266 m, 63.3 g base, 69.6 g +10%), Stripe=3500 sts (54 m, 12.9 g base, 14.2 g +10%), Trim=1470 sts (22 m, 5.3 g base, 5.8 g +10%), total=22124 sts and 81.5 g (342.19 m), explicitly disclosing 4.2 m/g calibration."
+  },
+  {
+    "id": "01-006",
+    "verdict": "pass",
+    "evidence": "Typing '80', '13.5', '10', and '0' character-by-character into Planning Mode number inputs keeps document.activeElement on the input across all keystrokes. Classifications match: Main 80 g -> Pass (+10% safe, 115%), Stripe 13.5 g -> Tight (<10% buffer, 95%), Trim 10 g -> Pass (+10% safe, 173%), Trim 0 g -> Short 5.3 g (0% coverage)."
+  },
+  {
+    "id": "01-007",
+    "verdict": "pass",
+    "evidence": "With Active Knitting at step 25, switching to Planning Mode hides the touch-lock switch (P1: lockVisible=false), fits Stripe Rhythm and all 3 Yarn Budget cards inside 1280x800 (P5: Trim card bottom=625.14px <= 800px), and setting 6/2 previews all 233 finished garment rows (233 colored shapes, 52 blue shapes) while preserving currentStep=25 upon returning to Active Mode."
+  },
+  {
+    "id": "01-008",
+    "verdict": "pass",
+    "evidence": "Fresh Active Mode starts locked (aria-checked='true'), disabling scrubber, playback, row-log section/row jumps, and returning 409 Locked on POST /api/stripes. Inactive #planningPanel and alert banners are display:none. 48x48px Previous/Next steppers remain active while locked at fixed y=87px across steps 1->2->6 on desktop; Previous is disabled at step 1. On 390x844 mobile, scrollWidth=390, '6m (68 cl)' badge is visible in header, garment + inspector + 48x48 steppers fit above the fold (y<=519.16), and P6 shows zero orphan unit wraps."
+  },
+  {
+    "id": "01-009",
+    "verdict": "pass",
+    "evidence": "Unlocked at step 47, Reset and Finish prompt explicit Confirm/Cancel banners and provide immediate Undo back to step 47. Unlocked Neck jump jumps immediately to Step 1 with Undo banner; P3 Undo has explicit #btnDismissUndo dismiss button, auto-clears on Next row (+1), and never stacks with Confirm banners. Play at step 233 stays cleanly paused at step 233."
+  },
+  {
+    "id": "01-010",
+    "verdict": "pass",
+    "evidence": "All 9 section jumps (Neck, Yoke Flat, Yoke Round, Body, Hem, Left Sleeve, Left Cuff, Right Sleeve, Right Cuff) update Inspector, Garment View, and Row-by-Row Log in sync and scroll every target row visibly inside the log viewport on both 1280x800 desktop and 390x844 mobile. P4 Guides toggle is display:none on Row-by-Row Log tab."
+  },
+  {
+    "id": "01-011",
+    "verdict": "pass",
+    "evidence": "Setting step 12, 8/2 stripe ratio, and 75 g Main via UI persists intact across full page reload. Out-of-range API inputs (stripeRows=0, mainRows=99, step=999, step=0, negative grams) return 400 rejections without corrupting state, and UI negative gram entry shows validation error with zero NaN or blank inspector."
+  },
+  {
+    "id": "01-012",
+    "verdict": "pass",
+    "evidence": "All visible controls in Active (14) and Planning (13) modes expose programmatic ARIA names/roles/states (missingName=[]). #activeRowMarker uses dual-tone #FFFFFF (5px) and #1F1A17 (2.4px) lines (>=3:1 contrast against Main #F5E6A8, Stripe #A8C8D8, Trim #C82828). P2 R Sleeve / L Sleeve labels sit outside sleeve polygon edges (>33px desktop, >18px mobile) and toggle with Guides. Zero console/page errors and zero >=400 HTTP responses (GET /favicon.ico=200)."
+  }
+]

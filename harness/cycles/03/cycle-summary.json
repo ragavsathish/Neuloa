@@ -1,0 +1,23 @@
+{
+  "cycle": "03",
+  "date": "2026-12-30",
+  "slice": "01-raglan-companion",
+  "source_commit": "6b55400cddcdcf43d5643cceb933679d9c970c9e",
+  "controller_commit": "d13c1f02ff31802fc49f6c8d18695c00b058f4f8",
+  "builder_model": "inherit (gemini-4-neon-high)",
+  "grader_model": "flash",
+  "gate": {
+    "verify_sh": "pass",
+    "unit_tests": "8/8 + headless Chromium desktop & mobile E2E (P1-P6 verified)",
+    "boot_poll": "2/20",
+    "domain_probe": "pass (233 steps, 22124 stitches)"
+  },
+  "score": {
+    "passed": 12,
+    "total": 12,
+    "failed_items": [],
+    "perceptual_checks": "P1-P6 all pass (visually verified on 10-frame Contact Sheet)",
+    "delta_vs_cycle_02": "0 got better, 0 got worse (12/12 sustained + P1-P6 closed)"
+  },
+  "acceptance": "ready-for-operator-acceptance (12/12 + P1-P6 visually verified; awaiting explicit promotion decision)"
+}

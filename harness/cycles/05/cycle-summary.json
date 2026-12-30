@@ -22,5 +22,5 @@
     "delta_vs_cycle_04": "18/18 -> 18/18 (0 repaired, 0 regressed; P7 +75.3px R Sleeve clearance & P8 0ms rapid multi-field edits verified)",
     "perceptual_checks": "P1-P8 all pass (0 defects observed)"
   },
-  "acceptance": "pending-operator-review"
+  "acceptance": "accepted-and-promoted (2026-12-30, operator decision; promoted into impl/ and ratified by ./harness/verify.sh)"
 }

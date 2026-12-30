@@ -1,462 +1,414 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Neuloa — Lille Stribe 6m Raglan Companion</title>
+  <title>Neuloa — Lille Stribe 6m Knitting Companion &amp; Yarn Stash</title>
   <link rel="icon" href="/favicon.ico" type="image/x-icon">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <header class="app-header" id="appHeader">
-    <div class="header-brand">
-      <h1 class="brand-title">Neuloa</h1>
-      <span class="pattern-badge" id="patternBadge">
-        <span class="pattern-name-desktop">Lille Stribe · </span>6m (68 cl)
-      </span>
-    </div>
+  <div id="liveAnnouncer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 
-    <div class="header-controls">
-      <div class="mode-switch" role="radiogroup" aria-label="Mode">
-        <button
-          type="button"
-          id="btnModeActive"
-          class="mode-btn is-selected"
-          role="radio"
-          aria-checked="true"
-          data-mode="active"
-        >Active Knitting</button>
-        <button
-          type="button"
-          id="btnModePlanning"
-          class="mode-btn"
-          role="radio"
-          aria-checked="false"
-          data-mode="planning"
-        >Planning</button>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand-cluster">
+        <span class="brand-swatch" aria-hidden="true"></span>
+        <h1 class="brand-title">Neuloa</h1>
+        <span class="pattern-badge" id="patternBadge">6m (68&nbsp;cl)</span>
       </div>
 
-      <button
-        type="button"
-        id="btnLockToggle"
-        class="lock-toggle is-locked"
-        role="switch"
-        aria-checked="true"
-        aria-label="Touch lock"
-      >
-        <span class="lock-icon" aria-hidden="true">🔒</span>
-        <span id="lockLabel">Locked</span>
-      </button>
+      <nav class="mode-switcher" role="radiogroup" aria-label="Workspace mode">
+        <button type="button" class="mode-btn" id="modeBtnActive" role="radio" aria-checked="true" data-mode="active">Active Knitting</button>
+        <button type="button" class="mode-btn" id="modeBtnPlanning" role="radio" aria-checked="false" data-mode="planning">Planning</button>
+        <button type="button" class="mode-btn" id="modeBtnStash" role="radio" aria-checked="false" data-mode="stash">Stash</button>
+      </nav>
+
+      <div class="header-actions" id="lockToggleWrap">
+        <button type="button" class="lock-toggle" id="btnLockToggle" role="switch" aria-checked="true" aria-label="Touch lock">
+          <span class="lock-icon" id="lockIcon" aria-hidden="true">🔒</span>
+          <span class="lock-text" id="lockText">Locked</span>
+        </button>
+      </div>
     </div>
   </header>
 
-  <div id="persistenceNotice" class="persistence-banner" role="alert" hidden></div>
+  <div id="persistenceBanner" class="global-alert" role="alert" hidden></div>
 
-  <main class="workspace" id="workspace">
-    <!-- LEFT COLUMN: Derived Garment View & Row-by-Row Log -->
-    <section class="card viz-card" aria-label="Garment visualization and row log">
-      <div class="viz-header">
-        <div class="tabs" role="tablist" aria-label="Garment views">
-          <button
-            type="button"
-            id="tabCanvas"
-            class="tab-btn is-active"
-            role="tab"
-            aria-selected="true"
-            aria-controls="tabPanelCanvas"
-          >Flat Front View</button>
-          <button
-            type="button"
-            id="tabLog"
-            class="tab-btn"
-            role="tab"
-            aria-selected="false"
-            aria-controls="tabPanelLog"
-          >Row-by-Row Log</button>
+  <main class="app-main">
+    <!-- ================================================================ -->
+    <!-- ACTIVE KNITTING MODE                                             -->
+    <!-- ================================================================ -->
+    <section id="viewActive" class="workspace-grid active-grid" aria-label="Active Knitting workspace">
+      <div class="card visual-card">
+        <div class="card-bar">
+          <div class="tablist" role="tablist" aria-label="Garment views">
+            <button type="button" class="tab-btn active" id="tabFlatFront" role="tab" aria-selected="true" aria-controls="panelFlatFront">Flat Front View</button>
+            <button type="button" class="tab-btn" id="tabRowLog" role="tab" aria-selected="false" aria-controls="panelRowLog">Row-by-Row Log</button>
+          </div>
+          <label class="guides-toggle" id="activeGuidesLabel">
+            <input type="checkbox" id="activeGuidesCheckbox" checked aria-label="Show garment guides">
+            <span>Guides</span>
+          </label>
         </div>
 
-        <label class="guides-toggle" id="guidesToggleWrap">
-          <input
-            type="checkbox"
-            id="toggleGuides"
-            checked
-            aria-label="Show garment dimension and sleeve guides"
-          >
-          <span>Guides</span>
-        </label>
+        <div id="panelFlatFront" class="svg-stage" role="tabpanel" aria-labelledby="tabFlatFront">
+          <svg id="activeGarmentSvg" class="garment-svg" viewBox="0 0 560 390" role="img" aria-label="Lille Stribe 6m Flat Front garment progress"></svg>
+          <div class="swatch-legend" aria-label="Yarn color legend">
+            <span class="legend-item"><i class="dot dot-main"></i>Main (Color A)</span>
+            <span class="legend-item"><i class="dot dot-stripe"></i>Stripe (Color B)</span>
+            <span class="legend-item"><i class="dot dot-trim"></i>Trim (Color C)</span>
+            <span class="legend-item"><i class="dot dot-active"></i>Active Row</span>
+          </div>
+        </div>
+
+        <div id="panelRowLog" class="row-log-panel" role="tabpanel" aria-labelledby="tabRowLog" hidden>
+          <div class="log-lock-hint" id="logLockHint">Locked — unlock touch lock to jump by clicking a section or row.</div>
+          <div class="section-jumps" id="sectionJumps" role="group" aria-label="Jump to construction section"></div>
+          <div class="row-log-list" id="rowLogList" role="list" aria-label="233 construction steps"></div>
+        </div>
       </div>
 
-      <div class="viz-caption" id="vizCaption">Progress: Step 1 / 233 (0%)</div>
+      <div class="active-right-col">
+        <article class="card inspector-card" aria-label="Current Row Inspector">
+          <div class="insp-header">
+            <div class="insp-title-row">
+              <span class="insp-swatch" id="inspColorSwatch" aria-hidden="true"></span>
+              <h2 class="insp-section-title" id="inspSectionTitle">Phase 1 · Neckband (Halskant)</h2>
+            </div>
+            <div class="insp-badges">
+              <span class="pill pill-step" id="inspStepBadge">Row 1 / 233</span>
+              <span class="pill pill-mode" id="inspModeBadge">Flat · WS</span>
+              <span class="pill pill-alert-color" id="inspAlertColor" hidden>COLOR</span>
+              <span class="pill pill-alert-needle" id="inspAlertNeedle" hidden>3 mm</span>
+            </div>
+          </div>
 
-      <!-- Flat Front Garment SVG Panel -->
-      <div id="tabPanelCanvas" class="viz-panel" role="tabpanel" aria-labelledby="tabCanvas">
+          <div class="stepper-bar" role="group" aria-label="Single-row steppers">
+            <button type="button" class="step-btn" id="btnStepPrev" aria-label="Previous row">
+              <span class="step-glyph" aria-hidden="true">−</span>
+              <span class="step-caption">Prev row</span>
+            </button>
+            <div class="step-center-meta">
+              <div class="step-stripe-pos" id="inspStripePos">Color C (Trim) · Row 1 of 5</div>
+              <div class="step-needle-pos" id="inspNeedleBadge">2.5 mm · Rev. Stockinette</div>
+            </div>
+            <button type="button" class="step-btn step-btn-primary" id="btnStepNext" aria-label="Next row">
+              <span class="step-caption">Next row</span>
+              <span class="step-glyph" aria-hidden="true">+</span>
+            </button>
+          </div>
+
+          <div id="actionBanner" class="action-banner" role="alert" hidden></div>
+
+          <div class="insp-body">
+            <p class="insp-en" id="inspInstruction"></p>
+            <p class="insp-se" id="inspSwedish"></p>
+          </div>
+
+          <div class="breakdown-grid" id="inspBreakdown" aria-label="Active stitch breakdown"></div>
+
+          <details class="abbrev-details">
+            <summary>Swedish knitting abbreviations (SE)</summary>
+            <div class="abbrev-list">
+              <span><strong>rm</strong> knit (rät)</span>
+              <span><strong>am</strong> purl (avig)</span>
+              <span><strong>ölh</strong> M1R</span>
+              <span><strong>ölv</strong> M1L</span>
+              <span><strong>ödhpt</strong> SSK</span>
+              <span><strong>vändmaska</strong> GSR turn</span>
+            </div>
+          </details>
+        </article>
+
+        <article class="card timeline-card" id="timelineCard" aria-label="Timeline scrubber and playback">
+          <div class="timeline-head">
+            <span class="timeline-title">Timeline</span>
+            <span class="lock-pill" id="timelineLockPill">Locked</span>
+            <span class="timeline-hint" id="timelineHint">Locked against accidental touches — use − / + above.</span>
+          </div>
+          <div class="scrubber-row">
+            <input type="range" id="rowScrubber" min="1" max="233" value="1" disabled aria-label="Timeline step" aria-valuemin="1" aria-valuemax="233" aria-valuenow="1">
+            <span class="scrubber-readout" id="scrubberReadout">1 / 233</span>
+          </div>
+          <div class="timeline-actions">
+            <button type="button" class="btn-secondary" id="btnPlayPause" disabled aria-label="Play or pause timeline">▶ Play</button>
+            <button type="button" class="btn-secondary" id="btnReset" disabled aria-label="Reset to step 1">Reset</button>
+            <button type="button" class="btn-secondary" id="btnFinish" disabled aria-label="Jump to finish step 233">Finish</button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- PLANNING MODE                                                    -->
+    <!-- ================================================================ -->
+    <section id="viewPlanning" class="workspace-grid planning-grid" aria-label="Planning workspace" hidden>
+      <div class="card visual-card planning-visual-card">
+        <div class="card-bar">
+          <div class="planning-preview-title">
+            <h2>Full Garment Preview</h2>
+            <span class="preview-note" id="planningStepNote">Active row stays at Step 1</span>
+          </div>
+          <label class="guides-toggle">
+            <input type="checkbox" id="planningGuidesCheckbox" checked aria-label="Show planning garment guides">
+            <span>Guides</span>
+          </label>
+        </div>
         <div class="svg-stage">
-          <svg
-            id="garmentSvg"
-            class="garment-svg"
-            viewBox="0 0 500 342"
-            role="img"
-            aria-label="Flat front view of Filcolana Lille Stribe Size 6m top-down raglan sweater"
-          ></svg>
-        </div>
-        <div class="viz-legend" aria-label="Yarn color legend">
-          <span class="legend-item">
-            <span class="swatch swatch-main" aria-hidden="true"></span>
-            <span>Main (Color A)</span>
-          </span>
-          <span class="legend-item">
-            <span class="swatch swatch-stripe" aria-hidden="true"></span>
-            <span>Stripe (Color B)</span>
-          </span>
-          <span class="legend-item">
-            <span class="swatch swatch-trim" aria-hidden="true"></span>
-            <span>Trim (Color C)</span>
-          </span>
+          <svg id="planningGarmentSvg" class="garment-svg" viewBox="0 0 560 390" role="img" aria-label="Full finished Lille Stribe 6m stripe preview"></svg>
+          <div class="swatch-legend" aria-label="Planning color legend">
+            <span class="legend-item"><i class="dot dot-main"></i>Main (Color A)</span>
+            <span class="legend-item"><i class="dot dot-stripe"></i>Stripe (Color B)</span>
+            <span class="legend-item"><i class="dot dot-trim"></i>Trim (Color C)</span>
+          </div>
         </div>
       </div>
 
-      <!-- Row-by-Row Log Panel -->
-      <div id="tabPanelLog" class="viz-panel" role="tabpanel" aria-labelledby="tabLog" hidden>
-        <div class="log-jumps" id="logJumpBar" role="group" aria-label="Jump to garment section"></div>
-        <div class="log-lock-hint" id="logLockHint">Locked — unlock timeline to jump to another section or row.</div>
-        <div class="log-list" id="logList" role="list" aria-label="All 233 construction steps"></div>
+      <div class="planning-right-col">
+        <article class="card compact-card stripe-card" aria-label="Stripe Rhythm">
+          <div class="stripe-top-row">
+            <h2 class="compact-heading">Stripe Rhythm</h2>
+            <div class="preset-group" role="group" aria-label="Stripe ratio presets">
+              <button type="button" class="preset-btn" data-main="10" data-stripe="2">10 / 2</button>
+              <button type="button" class="preset-btn" data-main="8" data-stripe="2">8 / 2</button>
+              <button type="button" class="preset-btn" data-main="6" data-stripe="2">6 / 2</button>
+            </div>
+          </div>
+
+          <div class="stripe-sliders-grid">
+            <div class="slider-field">
+              <div class="slider-label-row">
+                <label for="sliderMainRows">Main yarn rows (Color A)</label>
+                <output id="outMainRows" for="sliderMainRows">10</output>
+              </div>
+              <input type="range" id="sliderMainRows" min="2" max="14" step="1" value="10" aria-label="Main yarn rows (Color A)">
+            </div>
+            <div class="slider-field">
+              <div class="slider-label-row">
+                <label for="sliderStripeRows">Stripe yarn rows (Color B)</label>
+                <output id="outStripeRows" for="sliderStripeRows">2</output>
+              </div>
+              <input type="range" id="sliderStripeRows" min="1" max="6" step="1" value="2" aria-label="Stripe yarn rows (Color B)">
+            </div>
+          </div>
+
+          <div class="stripe-summary-row">
+            <span class="stripe-counts" id="stripeCountsSummary">Yoke: 3 · Body: 5 · per Sleeve: 5</span>
+            <div class="ending-badges" id="cleanEndingBadges"></div>
+          </div>
+        </article>
+
+        <article class="card compact-card budget-card" aria-label="Yarn Budget">
+          <div class="budget-header">
+            <div class="budget-title-line">
+              <h2 class="compact-heading">Yarn Budget</h2>
+              <span class="cal-pill" id="budgetCalibrationPill">4.2&nbsp;m/g default</span>
+            </div>
+            <div class="budget-total-line" id="budgetTotalSummary">22,124&nbsp;sts · ~81.5&nbsp;g</div>
+          </div>
+
+          <div id="budgetErrorBanner" class="inline-error" role="alert" hidden></div>
+
+          <div class="budget-roles">
+            <!-- Static DOM cards for Main, Stripe, Trim so inputs NEVER lose focus (P8) -->
+            <div class="role-card" data-role="main">
+              <div class="role-row-top">
+                <div class="role-name-wrap">
+                  <i class="dot dot-main"></i>
+                  <strong class="role-title">Main (Color A)</strong>
+                  <span class="role-mpg-tag" id="mpgMain">4.2&nbsp;m/g</span>
+                </div>
+                <span class="status-pill" id="statusMain">Pass</span>
+              </div>
+              <div class="role-metrics" id="metricsMain"></div>
+              <div class="role-controls">
+                <label class="gram-field" for="onHandMain">
+                  <span class="field-caption">On hand (g)</span>
+                  <input type="number" id="onHandMain" class="gram-input" min="0" step="0.1" value="80" aria-label="Main yarn on hand (g)">
+                </label>
+                <div class="link-field">
+                  <label class="field-caption" for="linkMain">Stash yarn</label>
+                  <div class="link-select-row">
+                    <select id="linkMain" class="stash-link-select" aria-label="Main stash yarn"></select>
+                    <button type="button" class="btn-unlink" id="unlinkMain" hidden aria-label="Unlink Main stash yarn">Unlink</button>
+                  </div>
+                </div>
+              </div>
+              <div class="role-link-info" id="linkInfoMain" hidden></div>
+              <div class="coverage-row">
+                <div class="coverage-track" aria-hidden="true"><div class="coverage-fill" id="covBarMain"></div></div>
+                <span class="coverage-label" id="covPctMain">100%</span>
+              </div>
+            </div>
+
+            <div class="role-card" data-role="stripe">
+              <div class="role-row-top">
+                <div class="role-name-wrap">
+                  <i class="dot dot-stripe"></i>
+                  <strong class="role-title">Stripe (Color B)</strong>
+                  <span class="role-mpg-tag" id="mpgStripe">4.2&nbsp;m/g</span>
+                </div>
+                <span class="status-pill" id="statusStripe">Pass</span>
+              </div>
+              <div class="role-metrics" id="metricsStripe"></div>
+              <div class="role-controls">
+                <label class="gram-field" for="onHandStripe">
+                  <span class="field-caption">On hand (g)</span>
+                  <input type="number" id="onHandStripe" class="gram-input" min="0" step="0.1" value="20" aria-label="Stripe yarn on hand (g)">
+                </label>
+                <div class="link-field">
+                  <label class="field-caption" for="linkStripe">Stash yarn</label>
+                  <div class="link-select-row">
+                    <select id="linkStripe" class="stash-link-select" aria-label="Stripe stash yarn"></select>
+                    <button type="button" class="btn-unlink" id="unlinkStripe" hidden aria-label="Unlink Stripe stash yarn">Unlink</button>
+                  </div>
+                </div>
+              </div>
+              <div class="role-link-info" id="linkInfoStripe" hidden></div>
+              <div class="coverage-row">
+                <div class="coverage-track" aria-hidden="true"><div class="coverage-fill" id="covBarStripe"></div></div>
+                <span class="coverage-label" id="covPctStripe">100%</span>
+              </div>
+            </div>
+
+            <div class="role-card" data-role="trim">
+              <div class="role-row-top">
+                <div class="role-name-wrap">
+                  <i class="dot dot-trim"></i>
+                  <strong class="role-title">Trim (Color C)</strong>
+                  <span class="role-mpg-tag" id="mpgTrim">4.2&nbsp;m/g</span>
+                </div>
+                <span class="status-pill" id="statusTrim">Pass</span>
+              </div>
+              <div class="role-metrics" id="metricsTrim"></div>
+              <div class="role-controls">
+                <label class="gram-field" for="onHandTrim">
+                  <span class="field-caption">On hand (g)</span>
+                  <input type="number" id="onHandTrim" class="gram-input" min="0" step="0.1" value="15" aria-label="Trim yarn on hand (g)">
+                </label>
+                <div class="link-field">
+                  <label class="field-caption" for="linkTrim">Stash yarn</label>
+                  <div class="link-select-row">
+                    <select id="linkTrim" class="stash-link-select" aria-label="Trim stash yarn"></select>
+                    <button type="button" class="btn-unlink" id="unlinkTrim" hidden aria-label="Unlink Trim stash yarn">Unlink</button>
+                  </div>
+                </div>
+              </div>
+              <div class="role-link-info" id="linkInfoTrim" hidden></div>
+              <div class="coverage-row">
+                <div class="coverage-track" aria-hidden="true"><div class="coverage-fill" id="covBarTrim"></div></div>
+                <span class="coverage-label" id="covPctTrim">100%</span>
+              </div>
+            </div>
+          </div>
+        </article>
       </div>
     </section>
 
-    <!-- RIGHT COLUMN (ACTIVE KNITTING MODE) -->
-    <section class="right-col" id="activePanel" aria-label="Active Knitting workspace">
-      <article class="card inspector-card" aria-label="Current row inspector">
-        <!-- Zero-shift 48x48 steppers anchored at top of inspector -->
-        <div class="stepper-bar" id="stepperBar">
-          <button
-            type="button"
-            id="btnPrev"
-            class="stepper-btn"
-            aria-label="Previous row"
-            title="Previous row (← or K)"
-          >
-            <span aria-hidden="true">−</span>
-          </button>
+    <!-- ================================================================ -->
+    <!-- STASH & BACKUP MODE                                              -->
+    <!-- ================================================================ -->
+    <section id="viewStash" class="stash-workspace" aria-label="Yarn Stash Inventory and Backup" hidden>
+      <div class="stash-summary-strip" id="stashSummaryStrip" aria-label="Yarn stash summary metrics">
+        <div class="metric-tile"><span class="metric-label">Entries</span><strong class="metric-val" id="statEntries">36</strong></div>
+        <div class="metric-tile"><span class="metric-label">Skeins</span><strong class="metric-val" id="statSkeins">39</strong></div>
+        <div class="metric-tile metric-confirmed"><span class="metric-label">Confirmed</span><strong class="metric-val" id="statConfirmed">5</strong></div>
+        <div class="metric-tile metric-partial"><span class="metric-label">Partial</span><strong class="metric-val" id="statPartial">2</strong></div>
+        <div class="metric-tile metric-obscured"><span class="metric-label">Obscured</span><strong class="metric-val" id="statObscured">5</strong></div>
+        <div class="metric-tile metric-unlabeled"><span class="metric-label">Unlabeled</span><strong class="metric-val" id="statUnlabeled">24</strong></div>
+      </div>
 
-          <div class="stepper-status">
-            <div class="step-counter">
-              Step <strong id="stepNumber">1</strong> <span class="muted">/ 233</span>
+      <div class="stash-columns">
+        <div class="stash-main-col">
+          <div class="card stash-controls-card">
+            <div class="filter-bar" role="group" aria-label="Filter stash by confidence">
+              <button type="button" class="filter-pill active" data-filter="all" aria-pressed="true">All</button>
+              <button type="button" class="filter-pill" data-filter="confirmed" aria-pressed="false">Confirmed</button>
+              <button type="button" class="filter-pill" data-filter="partial" aria-pressed="false">Partial</button>
+              <button type="button" class="filter-pill" data-filter="obscured" aria-pressed="false">Obscured</button>
+              <button type="button" class="filter-pill" data-filter="unlabeled" aria-pressed="false">Unlabeled</button>
+              <label class="gauge-filter-toggle">
+                <input type="checkbox" id="filterGaugeMatch" aria-label="Filter by 3.0 mm gauge match">
+                <span>Gauge match (3.0&nbsp;mm)</span>
+              </label>
             </div>
-            <div class="step-meta-line">
-              <span id="stepProgressPct">0%</span>
-              <span class="sep" aria-hidden="true">·</span>
-              <span id="stepModePill" class="mode-pill">Flat · WS</span>
+            <div class="search-row">
+              <label for="stashSearchInput" class="sr-only">Search yarn stash</label>
+              <input type="search" id="stashSearchInput" class="search-input" placeholder="Search ID, brand, yarn line, color, location, or notes..." aria-label="Search yarn stash">
+              <span class="search-count" id="stashVisibleCount">Showing 36 of 36</span>
             </div>
           </div>
 
-          <button
-            type="button"
-            id="btnNext"
-            class="stepper-btn"
-            aria-label="Next row"
-            title="Next row (→ or J)"
-          >
-            <span aria-hidden="true">+</span>
-          </button>
+          <div id="stashList" class="stash-list" aria-label="Yarn stash entries"></div>
         </div>
 
-        <div class="inspector-heading-row">
-          <h2 id="inspectorSectionTitle" class="inspector-title">Phase 1 · Neckband (Halskant)</h2>
-          <div class="alert-badges" id="alertBadges">
-            <span id="badgeColorChange" class="alert-badge alert-color" hidden>
-              <span aria-hidden="true">⚡</span> COLOR
-            </span>
-            <span id="badgeNeedleChange" class="alert-badge alert-needle" hidden>
-              <span aria-hidden="true">🪡</span> <span id="badgeNeedleText">3 mm</span>
-            </span>
-          </div>
-        </div>
-
-        <div class="inspector-pills">
-          <span class="meta-chip" id="chipColor">
-            <span id="chipColorSwatch" class="swatch swatch-trim" aria-hidden="true"></span>
-            <span id="chipColorText">Color C (Bright Red) · Row 1 of 5</span>
-          </span>
-          <span class="meta-chip" id="chipNeedle">2.5 mm · Rev. Stockinette</span>
-        </div>
-
-        <div class="instructions-box">
-          <p id="instructionEn" class="instruction-en"></p>
-          <p id="instructionSe" class="instruction-se" lang="sv"></p>
-        </div>
-
-        <div class="breakdown-wrap" aria-label="Active stitch breakdown">
-          <div class="breakdown-grid" id="breakdownGrid"></div>
-        </div>
-
-        <details class="abbr-details">
-          <summary>Abbreviations (SE / EN) &amp; keyboard shortcuts (←/→ or K/J)</summary>
-          <dl class="abbr-list" id="abbrList"></dl>
-        </details>
-      </article>
-
-      <!-- Timeline, Playback & Guarded Destructive Controls -->
-      <article class="card timeline-card" aria-label="Timeline and navigation controls">
-        <!-- Guarded Banners: mutually exclusive (P3) -->
-        <div id="confirmBanner" class="guard-banner guard-confirm" role="alertdialog" aria-labelledby="confirmMessage" hidden>
-          <span id="confirmMessage" class="guard-text">Confirm jump?</span>
-          <div class="guard-actions">
-            <button type="button" id="btnConfirmYes" class="btn-danger-sm">Confirm</button>
-            <button type="button" id="btnConfirmCancel" class="btn-ghost-sm">Cancel</button>
-          </div>
-        </div>
-
-        <div id="undoBanner" class="guard-banner guard-undo" role="status" hidden>
-          <span id="undoMessage" class="guard-text">Jumped from Step 1.</span>
-          <div class="guard-actions">
-            <button type="button" id="btnUndo" class="btn-accent-sm">Undo</button>
-            <button type="button" id="btnDismissUndo" class="btn-dismiss" aria-label="Dismiss undo" title="Dismiss">×</button>
-          </div>
-        </div>
-
-        <div class="scrubber-row">
-          <label for="stepScrubber" class="sr-only">Timeline step</label>
-          <input
-            type="range"
-            id="stepScrubber"
-            class="range-input"
-            min="1"
-            max="233"
-            value="1"
-            aria-label="Timeline step"
-            aria-valuetext="Step 1 of 233"
-            disabled
-          >
-        </div>
-
-        <div class="timeline-actions">
-          <div class="timeline-primary-actions">
-            <button type="button" id="btnPlay" class="action-btn" aria-label="Play row animation" disabled>
-              <span aria-hidden="true">▶</span> <span id="playBtnLabel">Play</span>
-            </button>
-          </div>
-          <div class="timeline-destructive-actions">
-            <button type="button" id="btnReset" class="action-btn action-btn-muted" aria-label="Reset to step 1" disabled>
-              <span aria-hidden="true">↺</span> Reset
-            </button>
-            <button type="button" id="btnFinish" class="action-btn action-btn-muted" aria-label="Jump to final step 233" disabled>
-              <span aria-hidden="true">⏭</span> Finish
-            </button>
-          </div>
-        </div>
-
-        <p id="lockStatusHint" class="lock-hint">
-          Touch lock active — single-step − / + stays ready. Unlock to scrub, play, or jump.
-        </p>
-      </article>
-    </section>
-
-    <!-- RIGHT COLUMN (PLANNING MODE) -->
-    <section class="right-col planning-col" id="planningPanel" aria-label="Planning workspace" hidden>
-      <article class="card planning-card" aria-label="Stripe rhythm planner">
-        <div class="planning-card-header">
-          <h2 class="planning-title">Stripe Rhythm</h2>
-          <div class="preset-group" role="group" aria-label="Stripe rhythm presets">
-            <button type="button" class="preset-btn" data-main="10" data-stripe="2" aria-pressed="true">10 / 2</button>
-            <button type="button" class="preset-btn" data-main="8" data-stripe="2" aria-pressed="false">8 / 2</button>
-            <button type="button" class="preset-btn" data-main="6" data-stripe="2" aria-pressed="false">6 / 2</button>
-          </div>
-        </div>
-
-        <div class="sliders-grid">
-          <div class="slider-field">
-            <div class="slider-label-row">
-              <label for="sliderMainRows">Main yarn rows (Color A)</label>
-              <strong id="valMainRows" class="nowrap">10 rows</strong>
-            </div>
-            <input
-              type="range"
-              id="sliderMainRows"
-              class="range-input"
-              min="2"
-              max="14"
-              step="1"
-              value="10"
-              aria-label="Main yarn rows (Color A)"
-              aria-valuetext="10 rows"
-            >
-          </div>
-
-          <div class="slider-field">
-            <div class="slider-label-row">
-              <label for="sliderStripeRows">Stripe yarn rows (Color B)</label>
-              <strong id="valStripeRows" class="nowrap">2 rows</strong>
-            </div>
-            <input
-              type="range"
-              id="sliderStripeRows"
-              class="range-input"
-              min="1"
-              max="6"
-              step="1"
-              value="2"
-              aria-label="Stripe yarn rows (Color B)"
-              aria-valuetext="2 rows"
-            >
-          </div>
-        </div>
-
-        <div class="stripe-summary-row" id="stripeCountsSummary">
-          Contrast stripes: <strong>Yoke 3</strong> · <strong>Body 5</strong> · <strong>5 per sleeve</strong>
-        </div>
-
-        <div class="clean-ending-box" id="cleanEndingBox" role="status">
-          <div id="cleanEndingBody" class="clean-ending-line"></div>
-          <div id="cleanEndingSleeves" class="clean-ending-line"></div>
-        </div>
-      </article>
-
-      <article class="card planning-card budget-card-wrap" aria-label="Yarn budget calculator">
-        <div class="planning-card-header">
-          <h2 class="planning-title">Yarn Budget</h2>
-          <span class="budget-total-pill" id="budgetTotalPill">22,124 sts · <span class="nowrap">~81.5&nbsp;g</span></span>
-        </div>
-
-        <p class="budget-calibration" id="budgetCalibration">
-          Calibrated at <strong class="nowrap">4.2&nbsp;m/g</strong> (Filcolana Arwetta, 210&nbsp;m / 50&nbsp;g) · +10% safety buffer
-        </p>
-
-        <div class="budget-roles" id="budgetRoles">
-          <!-- Main (Color A) — static DOM updated in place so input never loses focus -->
-          <div class="budget-role-card" id="budgetCardMain" data-role="main">
-            <div class="budget-role-top">
-              <span class="budget-role-name">
-                <span class="swatch swatch-main" aria-hidden="true"></span>
-                <span>Butter Yellow · Color A (Main)</span>
-              </span>
-              <span class="status-pill status-pass" id="statusMain">Pass (+10% safe)</span>
-            </div>
-            <div class="budget-role-mid">
-              <div class="budget-stats" id="statsMain"></div>
-              <div class="onhand-control">
-                <label for="inputOnHandMain" class="onhand-label">On hand</label>
-                <input
-                  type="number"
-                  id="inputOnHandMain"
-                  class="onhand-input"
-                  data-role="main"
-                  min="0"
-                  step="0.5"
-                  inputmode="decimal"
-                  value="80"
-                  aria-label="Main yarn on hand (g)"
-                >
-                <span class="onhand-unit" aria-hidden="true">g</span>
+        <aside class="stash-side-col">
+          <article class="card add-yarn-card" aria-label="Add yarn to stash">
+            <h2 class="compact-heading">Add Yarn</h2>
+            <p class="side-desc">Log unlabeled balls with just color, texture, location, and quantity — or pick a verified Nordic yarn.</p>
+            <form id="addYarnForm" class="yarn-form" novalidate>
+              <label class="form-field">
+                <span>Color description *</span>
+                <input type="text" id="addColor" required placeholder="e.g. Oatmeal heather" aria-label="Color description">
+              </label>
+              <label class="form-field">
+                <span>Texture / weight class *</span>
+                <input type="text" id="addTexture" required placeholder="e.g. Smooth / Fingering" aria-label="Texture / weight class">
+              </label>
+              <label class="form-field">
+                <span>Storage location *</span>
+                <input type="text" id="addLocation" required placeholder="e.g. Basket - Sofa" aria-label="Storage location">
+              </label>
+              <div class="form-row-2">
+                <label class="form-field">
+                  <span>Estimated skeins *</span>
+                  <input type="number" id="addQuantity" step="0.5" value="1" required aria-label="Estimated skeins">
+                </label>
+                <label class="form-field">
+                  <span>Weighed grams</span>
+                  <input type="number" id="addKnownGrams" step="0.1" placeholder="Optional" aria-label="Weighed grams">
+                </label>
               </div>
-            </div>
-            <div class="budget-role-bottom">
-              <span class="coverage-text">Coverage: <strong id="covTextMain">115%</strong></span>
-              <div
-                class="coverage-track"
-                id="covBarTrackMain"
-                role="progressbar"
-                aria-label="Main yarn coverage"
-                aria-valuemin="0"
-                aria-valuemax="100"
-                aria-valuenow="100"
-              >
-                <div class="coverage-fill fill-pass" id="covBarFillMain" style="width: 100%"></div>
-              </div>
-            </div>
-          </div>
+              <label class="form-field">
+                <span>Identification confidence</span>
+                <select id="addConfidence" aria-label="Identification confidence">
+                  <option value="unlabeled">Unlabeled</option>
+                  <option value="obscured">Obscured label</option>
+                  <option value="partial">Partial label</option>
+                  <option value="confirmed">Confirmed</option>
+                </select>
+              </label>
+              <label class="form-field">
+                <span>Verified Nordic yarn (optional)</span>
+                <select id="addReference" aria-label="Verified Nordic yarn"></select>
+              </label>
+              <label class="form-field">
+                <span>Notes</span>
+                <input type="text" id="addNotes" placeholder="Photo/deduplication notes..." aria-label="Notes">
+              </label>
+              <div id="addYarnFeedback" class="form-feedback" role="alert" hidden></div>
+              <button type="submit" class="btn-primary full-width">Add yarn</button>
+            </form>
+          </article>
 
-          <!-- Stripe (Color B) -->
-          <div class="budget-role-card" id="budgetCardStripe" data-role="stripe">
-            <div class="budget-role-top">
-              <span class="budget-role-name">
-                <span class="swatch swatch-stripe" aria-hidden="true"></span>
-                <span>Pale Light Blue · Color B (Stripe)</span>
-              </span>
-              <span class="status-pill status-pass" id="statusStripe">Pass (+10% safe)</span>
+          <article class="card backup-card" aria-label="Portable Backup and Restore">
+            <h2 class="compact-heading">Backup &amp; Restore</h2>
+            <p class="side-desc">Export your full workspace (row progress, stripes, role links, and yarn stash) as one portable JSON file, or restore atomically.</p>
+            <div class="backup-actions">
+              <button type="button" class="btn-secondary full-width" id="btnExportBackup">Export Backup</button>
+              <label class="file-import-label">
+                <span>Import Backup (.json)</span>
+                <input type="file" id="inputImportBackup" accept=".json,application/json" aria-label="Workspace snapshot file">
+              </label>
             </div>
-            <div class="budget-role-mid">
-              <div class="budget-stats" id="statsStripe"></div>
-              <div class="onhand-control">
-                <label for="inputOnHandStripe" class="onhand-label">On hand</label>
-                <input
-                  type="number"
-                  id="inputOnHandStripe"
-                  class="onhand-input"
-                  data-role="stripe"
-                  min="0"
-                  step="0.5"
-                  inputmode="decimal"
-                  value="20"
-                  aria-label="Stripe yarn on hand (g)"
-                >
-                <span class="onhand-unit" aria-hidden="true">g</span>
-              </div>
-            </div>
-            <div class="budget-role-bottom">
-              <span class="coverage-text">Coverage: <strong id="covTextStripe">141%</strong></span>
-              <div
-                class="coverage-track"
-                id="covBarTrackStripe"
-                role="progressbar"
-                aria-label="Stripe yarn coverage"
-                aria-valuemin="0"
-                aria-valuemax="100"
-                aria-valuenow="100"
-              >
-                <div class="coverage-fill fill-pass" id="covBarFillStripe" style="width: 100%"></div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Trim (Color C) -->
-          <div class="budget-role-card" id="budgetCardTrim" data-role="trim">
-            <div class="budget-role-top">
-              <span class="budget-role-name">
-                <span class="swatch swatch-trim" aria-hidden="true"></span>
-                <span>Bright Red · Color C (Trim)</span>
-              </span>
-              <span class="status-pill status-pass" id="statusTrim">Pass (+10% safe)</span>
-            </div>
-            <div class="budget-role-mid">
-              <div class="budget-stats" id="statsTrim"></div>
-              <div class="onhand-control">
-                <label for="inputOnHandTrim" class="onhand-label">On hand</label>
-                <input
-                  type="number"
-                  id="inputOnHandTrim"
-                  class="onhand-input"
-                  data-role="trim"
-                  min="0"
-                  step="0.5"
-                  inputmode="decimal"
-                  value="15"
-                  aria-label="Trim yarn on hand (g)"
-                >
-                <span class="onhand-unit" aria-hidden="true">g</span>
-              </div>
-            </div>
-            <div class="budget-role-bottom">
-              <span class="coverage-text">Coverage: <strong id="covTextTrim">260%</strong></span>
-              <div
-                class="coverage-track"
-                id="covBarTrackTrim"
-                role="progressbar"
-                aria-label="Trim yarn coverage"
-                aria-valuemin="0"
-                aria-valuemax="100"
-                aria-valuenow="100"
-              >
-                <div class="coverage-fill fill-pass" id="covBarFillTrim" style="width: 100%"></div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <p id="stashValidationError" class="validation-error" role="alert" hidden></p>
-      </article>
+            <div id="backupFeedback" class="form-feedback" role="alert" hidden></div>
+          </article>
+        </aside>
+      </div>
     </section>
   </main>
 
-  <div id="liveAnnouncer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
   <script src="/app.js"></script>
 </body>
 </html>

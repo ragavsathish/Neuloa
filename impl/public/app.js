@@ -1,1368 +1,1680 @@
-'use strict';
+(() => {
+  'use strict';
 
-(function () {
+  const NBSP = '\u00A0';
   const SVG_NS = 'http://www.w3.org/2000/svg';
 
-  const appState = {
-    data: null,
+  const state = {
+    serverState: null,
     steps: [],
-    stepsKey: '',
+    stashInventory: null,
     activeTab: 'canvas',
-    showGuides: true,
+    showActiveGuides: true,
+    showPlanningGuides: true,
     isPlaying: false,
     playTimer: null,
-    pendingConfirm: null, // { targetStep: number, label: string } | null
-    stashReqSeq: 0,
+    confirmBanner: null, // { action: 'reset' | 'finish', targetStep: 1 | 233 }
+    stashFilter: 'all',
+    stashGaugeOnly: false,
+    stashSearch: '',
+    editingEntryId: null,
+    // P8: Per-role edit sequence & serialized partial-patch queue
+    roleEditSeq: { main: 0, stripe: 0, trim: 0 },
+    pendingOnHand: {},
+    onHandInFlight: false,
+    onHandNeedsFlush: false
   };
 
-  // Cached DOM references
+  // DOM references
   const dom = {
-    btnModeActive: document.getElementById('btnModeActive'),
-    btnModePlanning: document.getElementById('btnModePlanning'),
+    liveAnnouncer: document.getElementById('liveAnnouncer'),
+    persistenceBanner: document.getElementById('persistenceBanner'),
+    modeBtns: [
+      document.getElementById('modeBtnActive'),
+      document.getElementById('modeBtnPlanning'),
+      document.getElementById('modeBtnStash')
+    ],
+    lockToggleWrap: document.getElementById('lockToggleWrap'),
     btnLockToggle: document.getElementById('btnLockToggle'),
-    lockLabel: document.getElementById('lockLabel'),
-    persistenceNotice: document.getElementById('persistenceNotice'),
+    lockIcon: document.getElementById('lockIcon'),
+    lockText: document.getElementById('lockText'),
 
-    tabCanvas: document.getElementById('tabCanvas'),
-    tabLog: document.getElementById('tabLog'),
-    tabPanelCanvas: document.getElementById('tabPanelCanvas'),
-    tabPanelLog: document.getElementById('tabPanelLog'),
-    guidesToggleWrap: document.getElementById('guidesToggleWrap'),
-    toggleGuides: document.getElementById('toggleGuides'),
-    vizCaption: document.getElementById('vizCaption'),
-    garmentSvg: document.getElementById('garmentSvg'),
-    logJumpBar: document.getElementById('logJumpBar'),
+    viewActive: document.getElementById('viewActive'),
+    viewPlanning: document.getElementById('viewPlanning'),
+    viewStash: document.getElementById('viewStash'),
+
+    tabFlatFront: document.getElementById('tabFlatFront'),
+    tabRowLog: document.getElementById('tabRowLog'),
+    activeGuidesLabel: document.getElementById('activeGuidesLabel'),
+    activeGuidesCheckbox: document.getElementById('activeGuidesCheckbox'),
+    panelFlatFront: document.getElementById('panelFlatFront'),
+    panelRowLog: document.getElementById('panelRowLog'),
+    activeGarmentSvg: document.getElementById('activeGarmentSvg'),
     logLockHint: document.getElementById('logLockHint'),
-    logList: document.getElementById('logList'),
+    sectionJumps: document.getElementById('sectionJumps'),
+    rowLogList: document.getElementById('rowLogList'),
 
-    activePanel: document.getElementById('activePanel'),
-    planningPanel: document.getElementById('planningPanel'),
+    inspColorSwatch: document.getElementById('inspColorSwatch'),
+    inspSectionTitle: document.getElementById('inspSectionTitle'),
+    inspStepBadge: document.getElementById('inspStepBadge'),
+    inspModeBadge: document.getElementById('inspModeBadge'),
+    inspAlertColor: document.getElementById('inspAlertColor'),
+    inspAlertNeedle: document.getElementById('inspAlertNeedle'),
+    inspStripePos: document.getElementById('inspStripePos'),
+    inspNeedleBadge: document.getElementById('inspNeedleBadge'),
+    btnStepPrev: document.getElementById('btnStepPrev'),
+    btnStepNext: document.getElementById('btnStepNext'),
+    actionBanner: document.getElementById('actionBanner'),
+    inspInstruction: document.getElementById('inspInstruction'),
+    inspSwedish: document.getElementById('inspSwedish'),
+    inspBreakdown: document.getElementById('inspBreakdown'),
 
-    btnPrev: document.getElementById('btnPrev'),
-    btnNext: document.getElementById('btnNext'),
-    stepNumber: document.getElementById('stepNumber'),
-    stepProgressPct: document.getElementById('stepProgressPct'),
-    stepModePill: document.getElementById('stepModePill'),
-    inspectorSectionTitle: document.getElementById('inspectorSectionTitle'),
-    badgeColorChange: document.getElementById('badgeColorChange'),
-    badgeNeedleChange: document.getElementById('badgeNeedleChange'),
-    badgeNeedleText: document.getElementById('badgeNeedleText'),
-    chipColorSwatch: document.getElementById('chipColorSwatch'),
-    chipColorText: document.getElementById('chipColorText'),
-    chipNeedle: document.getElementById('chipNeedle'),
-    instructionEn: document.getElementById('instructionEn'),
-    instructionSe: document.getElementById('instructionSe'),
-    breakdownGrid: document.getElementById('breakdownGrid'),
-    abbrList: document.getElementById('abbrList'),
-
-    confirmBanner: document.getElementById('confirmBanner'),
-    confirmMessage: document.getElementById('confirmMessage'),
-    btnConfirmYes: document.getElementById('btnConfirmYes'),
-    btnConfirmCancel: document.getElementById('btnConfirmCancel'),
-    undoBanner: document.getElementById('undoBanner'),
-    undoMessage: document.getElementById('undoMessage'),
-    btnUndo: document.getElementById('btnUndo'),
-    btnDismissUndo: document.getElementById('btnDismissUndo'),
-
-    stepScrubber: document.getElementById('stepScrubber'),
-    btnPlay: document.getElementById('btnPlay'),
-    playBtnLabel: document.getElementById('playBtnLabel'),
+    timelineCard: document.getElementById('timelineCard'),
+    timelineLockPill: document.getElementById('timelineLockPill'),
+    timelineHint: document.getElementById('timelineHint'),
+    rowScrubber: document.getElementById('rowScrubber'),
+    scrubberReadout: document.getElementById('scrubberReadout'),
+    btnPlayPause: document.getElementById('btnPlayPause'),
     btnReset: document.getElementById('btnReset'),
     btnFinish: document.getElementById('btnFinish'),
-    lockStatusHint: document.getElementById('lockStatusHint'),
 
+    planningStepNote: document.getElementById('planningStepNote'),
+    planningGuidesCheckbox: document.getElementById('planningGuidesCheckbox'),
+    planningGarmentSvg: document.getElementById('planningGarmentSvg'),
     presetBtns: Array.from(document.querySelectorAll('.preset-btn')),
     sliderMainRows: document.getElementById('sliderMainRows'),
     sliderStripeRows: document.getElementById('sliderStripeRows'),
-    valMainRows: document.getElementById('valMainRows'),
-    valStripeRows: document.getElementById('valStripeRows'),
+    outMainRows: document.getElementById('outMainRows'),
+    outStripeRows: document.getElementById('outStripeRows'),
     stripeCountsSummary: document.getElementById('stripeCountsSummary'),
-    cleanEndingBody: document.getElementById('cleanEndingBody'),
-    cleanEndingSleeves: document.getElementById('cleanEndingSleeves'),
+    cleanEndingBadges: document.getElementById('cleanEndingBadges'),
+    budgetCalibrationPill: document.getElementById('budgetCalibrationPill'),
+    budgetTotalSummary: document.getElementById('budgetTotalSummary'),
+    budgetErrorBanner: document.getElementById('budgetErrorBanner'),
 
-    budgetTotalPill: document.getElementById('budgetTotalPill'),
-    budgetCalibration: document.getElementById('budgetCalibration'),
-    stashValidationError: document.getElementById('stashValidationError'),
-    roleDom: {
+    roles: {
       main: {
+        mpg: document.getElementById('mpgMain'),
         status: document.getElementById('statusMain'),
-        stats: document.getElementById('statsMain'),
-        input: document.getElementById('inputOnHandMain'),
-        covText: document.getElementById('covTextMain'),
-        covTrack: document.getElementById('covBarTrackMain'),
-        covFill: document.getElementById('covBarFillMain'),
+        metrics: document.getElementById('metricsMain'),
+        input: document.getElementById('onHandMain'),
+        select: document.getElementById('linkMain'),
+        unlink: document.getElementById('unlinkMain'),
+        linkInfo: document.getElementById('linkInfoMain'),
+        covBar: document.getElementById('covBarMain'),
+        covPct: document.getElementById('covPctMain')
       },
       stripe: {
+        mpg: document.getElementById('mpgStripe'),
         status: document.getElementById('statusStripe'),
-        stats: document.getElementById('statsStripe'),
-        input: document.getElementById('inputOnHandStripe'),
-        covText: document.getElementById('covTextStripe'),
-        covTrack: document.getElementById('covBarTrackStripe'),
-        covFill: document.getElementById('covBarFillStripe'),
+        metrics: document.getElementById('metricsStripe'),
+        input: document.getElementById('onHandStripe'),
+        select: document.getElementById('linkStripe'),
+        unlink: document.getElementById('unlinkStripe'),
+        linkInfo: document.getElementById('linkInfoStripe'),
+        covBar: document.getElementById('covBarStripe'),
+        covPct: document.getElementById('covPctStripe')
       },
       trim: {
+        mpg: document.getElementById('mpgTrim'),
         status: document.getElementById('statusTrim'),
-        stats: document.getElementById('statsTrim'),
-        input: document.getElementById('inputOnHandTrim'),
-        covText: document.getElementById('covTextTrim'),
-        covTrack: document.getElementById('covBarTrackTrim'),
-        covFill: document.getElementById('covBarFillTrim'),
-      },
+        metrics: document.getElementById('metricsTrim'),
+        input: document.getElementById('onHandTrim'),
+        select: document.getElementById('linkTrim'),
+        unlink: document.getElementById('unlinkTrim'),
+        linkInfo: document.getElementById('linkInfoTrim'),
+        covBar: document.getElementById('covBarTrim'),
+        covPct: document.getElementById('covPctTrim')
+      }
     },
-    liveAnnouncer: document.getElementById('liveAnnouncer'),
+
+    statEntries: document.getElementById('statEntries'),
+    statSkeins: document.getElementById('statSkeins'),
+    statConfirmed: document.getElementById('statConfirmed'),
+    statPartial: document.getElementById('statPartial'),
+    statObscured: document.getElementById('statObscured'),
+    statUnlabeled: document.getElementById('statUnlabeled'),
+    filterPills: Array.from(document.querySelectorAll('.filter-pill')),
+    filterGaugeMatch: document.getElementById('filterGaugeMatch'),
+    stashSearchInput: document.getElementById('stashSearchInput'),
+    stashVisibleCount: document.getElementById('stashVisibleCount'),
+    stashList: document.getElementById('stashList'),
+
+    addYarnForm: document.getElementById('addYarnForm'),
+    addColor: document.getElementById('addColor'),
+    addTexture: document.getElementById('addTexture'),
+    addLocation: document.getElementById('addLocation'),
+    addQuantity: document.getElementById('addQuantity'),
+    addKnownGrams: document.getElementById('addKnownGrams'),
+    addConfidence: document.getElementById('addConfidence'),
+    addReference: document.getElementById('addReference'),
+    addNotes: document.getElementById('addNotes'),
+    addYarnFeedback: document.getElementById('addYarnFeedback'),
+
+    btnExportBackup: document.getElementById('btnExportBackup'),
+    inputImportBackup: document.getElementById('inputImportBackup'),
+    backupFeedback: document.getElementById('backupFeedback')
   };
 
   function announce(msg) {
-    if (!msg) return;
+    if (!dom.liveAnnouncer) return;
     dom.liveAnnouncer.textContent = '';
-    requestAnimationFrame(() => {
+    setTimeout(() => {
       dom.liveAnnouncer.textContent = msg;
-    });
+    }, 10);
   }
 
-  function formatInt(n) {
-    return Number(n).toLocaleString('en-US');
+  function escapeHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
   }
 
-  function pluralRow(n) {
-    return n === 1 ? '1 row' : `${n} rows`;
-  }
-
-  async function apiGet(path) {
-    const res = await fetch(path, { headers: { Accept: 'application/json' }, cache: 'no-store' });
-    const data = await res.json();
-    return { status: res.status, data };
-  }
-
-  async function apiPost(path, body) {
-    const res = await fetch(path, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify(body || {}),
-    });
-    const data = await res.json();
-    return { status: res.status, data };
-  }
-
-  async function ensureStepsLoaded(mainRows, stripeRows) {
-    const key = `${mainRows}:${stripeRows}`;
-    if (appState.stepsKey === key && appState.steps.length === 233) {
-      return;
+  async function api(method, url, body) {
+    const opts = { method, headers: {} };
+    if (body !== undefined) {
+      opts.headers['Content-Type'] = 'application/json';
+      opts.body = typeof body === 'string' ? body : JSON.stringify(body);
     }
-    const { data } = await apiGet('/api/steps');
-    if (data && Array.isArray(data.steps)) {
-      appState.steps = data.steps;
-      appState.stepsKey = `${data.mainRows}:${data.stripeRows}`;
-      buildLogList();
+    const res = await fetch(url, opts);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const err = new Error(data.error || `Request failed (${res.status})`);
+      err.status = res.status;
+      err.data = data;
+      throw err;
     }
+    return data;
   }
 
-  function stopPlayback() {
-    if (appState.playTimer !== null) {
-      clearInterval(appState.playTimer);
-      appState.playTimer = null;
+  // =========================================================================
+  // SVG FLAT FRONT GARMENT RENDERER (P2 & P7 collision-free layout)
+  // =========================================================================
+  function svgEl(tag, attrs = {}, text = null) {
+    const el = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      el.setAttribute(k, String(v));
     }
-    appState.isPlaying = false;
-    dom.playBtnLabel.textContent = 'Play';
-    dom.btnPlay.setAttribute('aria-label', 'Play row animation');
+    if (text !== null) el.textContent = text;
+    return el;
   }
 
-  function openConfirm(targetStep, label) {
-    // P3: Mutually exclusive — hide Undo whenever Confirm opens
-    appState.pendingConfirm = { targetStep, label };
-    renderGuardBanners();
-  }
+  function renderGarmentSvg(svgNode, steps, pattern, currentStep, previewFull, showGuides) {
+    if (!svgNode || !steps.length || !pattern) return;
+    while (svgNode.firstChild) svgNode.removeChild(svgNode.firstChild);
 
-  function closeConfirm() {
-    appState.pendingConfirm = null;
-    renderGuardBanners();
-  }
+    const maxStepToDraw = previewFull ? steps.length : currentStep;
+    const palette = {
+      yellow: pattern.palette.main,
+      lightBlue: pattern.palette.stripe,
+      red: pattern.palette.trim
+    };
 
-  function renderGuardBanners() {
-    const s = appState.data && appState.data.session;
-    if (!s) return;
+    const cx = 235;
+    const topY = 46;
+    const rowH = 2.55;
+    const neckW = 74;
+    const bodyW = 152;
+    const yokeStartY = topY + pattern.neckRows * rowH; // 58.75
+    const bodyStartY = yokeStartY + pattern.yokeTotalRows * rowH; // 163.3
+    const hemStartY = bodyStartY + pattern.bodyRounds * rowH; // 306.1
+    const hemEndY = hemStartY + pattern.hemRows * rowH; // 318.85
 
-    if (appState.pendingConfirm) {
-      dom.undoBanner.hidden = true;
-      dom.confirmMessage.textContent = appState.pendingConfirm.label;
-      dom.confirmBanner.hidden = false;
-      return;
+    const totalSleeveRows = (pattern.sleeveDecCycle * pattern.sleeveDecRepeats) + pattern.sleeveExtraPlain; // 58
+    const totalSleeveWithCuff = totalSleeveRows + pattern.cuffRows; // 63
+    const sleeveTopW = 54;
+    const sleeveCuffW = 40;
+    const sleeveLen = totalSleeveWithCuff * rowH; // 160.65
+    const sleeveAngleDeg = 30;
+
+    // 1. Body ghost silhouette
+    const bodyOutlinePoints = [
+      `${cx - neckW / 2},${topY}`,
+      `${cx + neckW / 2},${topY}`,
+      `${cx + neckW / 2},${yokeStartY}`,
+      `${cx + bodyW / 2},${bodyStartY}`,
+      `${cx + bodyW / 2},${hemEndY}`,
+      `${cx - bodyW / 2},${hemEndY}`,
+      `${cx - bodyW / 2},${bodyStartY}`,
+      `${cx - neckW / 2},${yokeStartY}`
+    ].join(' ');
+    svgNode.appendChild(svgEl('polygon', {
+      points: bodyOutlinePoints,
+      fill: 'rgba(229, 220, 206, 0.45)',
+      stroke: 'rgba(109, 97, 85, 0.55)',
+      'stroke-width': '1',
+      'stroke-dasharray': '4 3'
+    }));
+
+    function drawActiveMarkerLine(parent, x1, x2, y) {
+      const g = svgEl('g', { 'data-active-marker': 'true' });
+      g.appendChild(svgEl('line', {
+        x1: x1 - 5, y1: y, x2: x2 + 5, y2: y,
+        stroke: '#FFFFFF',
+        'stroke-width': '5.4',
+        'stroke-linecap': 'round'
+      }));
+      g.appendChild(svgEl('line', {
+        x1: x1 - 5, y1: y, x2: x2 + 5, y2: y,
+        stroke: '#1F1A17',
+        'stroke-width': '2.4',
+        'stroke-linecap': 'round'
+      }));
+      g.appendChild(svgEl('circle', {
+        cx: x1 - 5, cy: y, r: '3.2',
+        fill: '#1F1A17', stroke: '#FFFFFF', 'stroke-width': '1.3'
+      }));
+      g.appendChild(svgEl('circle', {
+        cx: x2 + 5, cy: y, r: '3.2',
+        fill: '#1F1A17', stroke: '#FFFFFF', 'stroke-width': '1.3'
+      }));
+      parent.appendChild(g);
     }
 
-    dom.confirmBanner.hidden = true;
-    if (s.lastUndoStep !== null && s.lastUndoStep !== undefined && s.lastUndoStep !== s.currentStep) {
-      dom.undoMessage.textContent = `Jumped from Step ${s.lastUndoStep}.`;
-      dom.undoBanner.hidden = false;
-    } else {
-      dom.undoBanner.hidden = true;
-    }
-  }
+    // 2. Left & Right Sleeves
+    const sleeveConfigs = [
+      { side: -1, attr: 'left', mainSec: 'leftSleeve', cuffSec: 'leftCuff', anchorX: cx - bodyW / 2 + 1, rotDeg: sleeveAngleDeg },
+      { side: 1, attr: 'right', mainSec: 'rightSleeve', cuffSec: 'rightCuff', anchorX: cx + bodyW / 2 - 1, rotDeg: -sleeveAngleDeg }
+    ];
 
-  function scrollLogRowIntoView(stepNum) {
-    if (appState.activeTab !== 'log') return;
-    const container = dom.logList;
-    const row = container.querySelector(`[data-step="${stepNum}"]`);
-    if (!row) return;
-    const containerRect = container.getBoundingClientRect();
-    const rowRect = row.getBoundingClientRect();
-    const relativeTop = rowRect.top - containerRect.top + container.scrollTop;
-    const targetTop = Math.max(
-      0,
-      relativeTop - container.clientHeight / 2 + row.offsetHeight / 2
-    );
-    container.scrollTop = targetTop;
-  }
+    let activeSleeveDraw = null;
 
-  function setActiveTab(tabName) {
-    appState.activeTab = tabName;
-    const isCanvas = tabName === 'canvas';
-    dom.tabCanvas.classList.toggle('is-active', isCanvas);
-    dom.tabCanvas.setAttribute('aria-selected', String(isCanvas));
-    dom.tabLog.classList.toggle('is-active', !isCanvas);
-    dom.tabLog.setAttribute('aria-selected', String(!isCanvas));
-
-    dom.tabPanelCanvas.hidden = !isCanvas;
-    dom.tabPanelLog.hidden = isCanvas;
-    // P4: Hide Guides toggle whenever Row-by-Row Log tab is active
-    dom.guidesToggleWrap.hidden = !isCanvas;
-
-    if (!isCanvas && appState.data) {
-      requestAnimationFrame(() => {
-        scrollLogRowIntoView(appState.data.session.currentStep);
+    for (const sc of sleeveConfigs) {
+      const slGroup = svgEl('g', {
+        transform: `translate(${sc.anchorX.toFixed(1)}, ${bodyStartY.toFixed(1)}) rotate(${sc.rotDeg})`,
+        'data-sleeve': sc.attr
       });
-    } else if (isCanvas && appState.data) {
-      renderGarmentSvg();
-    }
-  }
 
-  function renderAbbreviations(abbreviations) {
-    if (!dom.abbrList.childElementCount && Array.isArray(abbreviations)) {
-      const frag = document.createDocumentFragment();
-      for (const item of abbreviations) {
-        const div = document.createElement('div');
-        div.className = 'abbr-item';
-        const dt = document.createElement('dt');
-        dt.textContent = item.term;
-        if (item.lang === 'sv') dt.setAttribute('lang', 'sv');
-        const dd = document.createElement('dd');
-        dd.textContent = item.meaning;
-        div.appendChild(dt);
-        div.appendChild(dd);
-        frag.appendChild(div);
+      const ghostPts = [
+        `0,0`,
+        `${sc.side * sleeveTopW},${(-sleeveTopW * 0.16).toFixed(1)}`,
+        `${sc.side * sleeveCuffW},${sleeveLen.toFixed(1)}`,
+        `0,${sleeveLen.toFixed(1)}`
+      ].join(' ');
+      slGroup.appendChild(svgEl('polygon', {
+        points: ghostPts,
+        fill: 'rgba(229, 220, 206, 0.45)',
+        stroke: 'rgba(109, 97, 85, 0.55)',
+        'stroke-width': '1',
+        'stroke-dasharray': '4 3'
+      }));
+
+      const slSteps = steps.filter(st => st.section === sc.mainSec || st.section === sc.cuffSec);
+      slSteps.forEach((st, idx) => {
+        if (st.step > maxStepToDraw) return;
+        const y = idx * rowH;
+        const t = idx / Math.max(1, totalSleeveRows);
+        const curW = idx < totalSleeveRows
+          ? sleeveTopW + (sleeveCuffW - sleeveTopW) * t
+          : sleeveCuffW;
+        const xLeft = sc.side === 1 ? 0 : -curW;
+        const pal = palette[st.colorKey];
+
+        slGroup.appendChild(svgEl('rect', {
+          x: xLeft.toFixed(1),
+          y: y.toFixed(2),
+          width: curW.toFixed(1),
+          height: (rowH + 0.35).toFixed(2),
+          fill: pal.hex
+        }));
+
+        if (st.stitchType === 'rolled') {
+          slGroup.appendChild(svgEl('line', {
+            x1: xLeft.toFixed(1), y1: (y + rowH * 0.5).toFixed(2),
+            x2: (xLeft + curW).toFixed(1), y2: (y + rowH * 0.5).toFixed(2),
+            stroke: pal.dark, 'stroke-width': '0.6', 'stroke-dasharray': '2 2'
+          }));
+        }
+
+        if (!previewFull && st.step === currentStep) {
+          activeSleeveDraw = { group: slGroup, x1: xLeft, x2: xLeft + curW, y: y + rowH * 0.5 };
+        }
+      });
+
+      svgNode.appendChild(slGroup);
+    }
+
+    // 3. Back neck collar & keyhole slit
+    if (maxStepToDraw >= 1) {
+      svgNode.appendChild(svgEl('ellipse', {
+        cx, cy: (topY + pattern.neckRows * rowH * 0.4).toFixed(1),
+        rx: (neckW * 0.46).toFixed(1),
+        ry: (pattern.neckRows * rowH * 0.65).toFixed(1),
+        fill: palette.red.dark
+      }));
+      svgNode.appendChild(svgEl('rect', {
+        x: (cx - 2.2).toFixed(1),
+        y: (topY - 1).toFixed(1),
+        width: '4.4',
+        height: (pattern.neckRows * rowH * 0.85).toFixed(1),
+        fill: '#F6F0E6'
+      }));
+    }
+
+    // 4. Neck, Yoke, Body, Hem rows
+    let activeBodyDraw = null;
+
+    for (const st of steps) {
+      if (st.step > maxStepToDraw) break;
+      const pal = palette[st.colorKey];
+      let xLeft = 0, w = 0, y = 0;
+
+      if (st.section === 'neck') {
+        xLeft = cx - neckW / 2;
+        w = neckW;
+        y = topY + (st.rowInSection - 1) * rowH;
+      } else if (st.section === 'yokeFlat' || st.section === 'yokeRound') {
+        const t = st.rowInSection / pattern.yokeTotalRows;
+        w = neckW + (bodyW - neckW) * t;
+        xLeft = cx - w / 2;
+        y = yokeStartY + (st.rowInSection - 1) * rowH;
+      } else if (st.section === 'body') {
+        xLeft = cx - bodyW / 2;
+        w = bodyW;
+        y = bodyStartY + (st.rowInSection - 1) * rowH;
+      } else if (st.section === 'hem') {
+        xLeft = cx - bodyW / 2;
+        w = bodyW;
+        y = hemStartY + (st.rowInSection - 1) * rowH;
+      } else {
+        continue;
       }
-      dom.abbrList.appendChild(frag);
+
+      svgNode.appendChild(svgEl('rect', {
+        x: xLeft.toFixed(1),
+        y: y.toFixed(2),
+        width: w.toFixed(1),
+        height: (rowH + 0.35).toFixed(2),
+        fill: pal.hex
+      }));
+
+      if (st.stitchType === 'rolled') {
+        svgNode.appendChild(svgEl('line', {
+          x1: xLeft.toFixed(1), y1: (y + rowH * 0.5).toFixed(2),
+          x2: (xLeft + w).toFixed(1), y2: (y + rowH * 0.5).toFixed(2),
+          stroke: pal.dark, 'stroke-width': '0.6', 'stroke-dasharray': '2.5 2'
+        }));
+      }
+
+      if (!previewFull && st.step === currentStep) {
+        activeBodyDraw = { x1: xLeft, x2: xLeft + w, y: y + rowH * 0.5 };
+      }
+    }
+
+    // 5. Raglan increase lines
+    if (maxStepToDraw > pattern.neckRows) {
+      const yokeProg = Math.min(1, (maxStepToDraw - pattern.neckRows) / pattern.yokeTotalRows);
+      const endY = yokeStartY + yokeProg * pattern.yokeTotalRows * rowH;
+      const endW = neckW + (bodyW - neckW) * yokeProg;
+
+      svgNode.appendChild(svgEl('line', {
+        x1: (cx - neckW * 0.42).toFixed(1), y1: yokeStartY.toFixed(1),
+        x2: (cx - endW * 0.48).toFixed(1), y2: endY.toFixed(1),
+        stroke: 'rgba(43, 37, 32, 0.38)', 'stroke-width': '1.6', 'stroke-dasharray': '3 2'
+      }));
+      svgNode.appendChild(svgEl('line', {
+        x1: (cx + neckW * 0.42).toFixed(1), y1: yokeStartY.toFixed(1),
+        x2: (cx + endW * 0.48).toFixed(1), y2: endY.toFixed(1),
+        stroke: 'rgba(43, 37, 32, 0.38)', 'stroke-width': '1.6', 'stroke-dasharray': '3 2'
+      }));
+    }
+
+    // 6. Active-row high-contrast dual-tone marker
+    if (activeSleeveDraw) {
+      drawActiveMarkerLine(activeSleeveDraw.group, activeSleeveDraw.x1, activeSleeveDraw.x2, activeSleeveDraw.y);
+    }
+    if (activeBodyDraw) {
+      drawActiveMarkerLine(svgNode, activeBodyDraw.x1, activeBodyDraw.x2, activeBodyDraw.y);
+    }
+
+    // 7. Guides layer (P2 & P7: sleeve labels cleanly outside sleeves + generous clearance from Length 28 cm line)
+    if (showGuides) {
+      const guides = svgEl('g', { 'data-guide-layer': 'true' });
+
+      // Top keyhole annotation
+      guides.appendChild(svgEl('text', {
+        x: cx, y: 26,
+        'text-anchor': 'middle',
+        fill: '#C82828',
+        'font-size': '11.5',
+        'font-weight': '700',
+        'data-guide': 'keyhole-label'
+      }, 'Back Keyhole (Rows 1–16 Flat) · 20 Raglan Incs'));
+
+      // Chest dimension line
+      const chestY = hemEndY + 20;
+      guides.appendChild(svgEl('line', {
+        x1: cx - bodyW / 2, y1: chestY, x2: cx + bodyW / 2, y2: chestY,
+        stroke: '#6D6155', 'stroke-width': '1.1'
+      }));
+      guides.appendChild(svgEl('line', {
+        x1: cx - bodyW / 2, y1: chestY - 4, x2: cx - bodyW / 2, y2: chestY + 4,
+        stroke: '#6D6155', 'stroke-width': '1.1'
+      }));
+      guides.appendChild(svgEl('line', {
+        x1: cx + bodyW / 2, y1: chestY - 4, x2: cx + bodyW / 2, y2: chestY + 4,
+        stroke: '#6D6155', 'stroke-width': '1.1'
+      }));
+      guides.appendChild(svgEl('text', {
+        x: cx, y: chestY + 15,
+        'text-anchor': 'middle',
+        fill: '#2B2520',
+        'font-size': '11.5',
+        'font-weight': '700',
+        'data-guide': 'chest-label'
+      }, 'Chest 52 cm (146 body sts)'));
+
+      // L Sleeve label cleanly OUTSIDE Left Sleeve outer fabric (x_outer at y=166 is ~98)
+      guides.appendChild(svgEl('text', {
+        x: 72, y: 166,
+        'text-anchor': 'end',
+        fill: '#2B2520',
+        'font-size': '11.5',
+        'font-weight': '700',
+        'data-guide': 'l-sleeve'
+      }, 'L Sleeve'));
+
+      // R Sleeve label cleanly OUTSIDE Right Sleeve outer fabric (x_outer at y=166 is ~372)
+      // AND well left of the vertical Length 28 cm dimension line at x=516 (P2 & P7!)
+      guides.appendChild(svgEl('text', {
+        x: 398, y: 166,
+        'text-anchor': 'start',
+        fill: '#2B2520',
+        'font-size': '11.5',
+        'font-weight': '700',
+        'data-guide': 'r-sleeve'
+      }, 'R Sleeve'));
+
+      // Vertical Length 28 cm (107 rows) dimension line far right at x=516
+      const lenX = 516;
+      guides.appendChild(svgEl('line', {
+        x1: lenX, y1: topY, x2: lenX, y2: hemEndY,
+        stroke: '#6D6155', 'stroke-width': '1.1',
+        'data-guide': 'length-line'
+      }));
+      guides.appendChild(svgEl('line', {
+        x1: lenX - 4, y1: topY, x2: lenX + 4, y2: topY,
+        stroke: '#6D6155', 'stroke-width': '1.1'
+      }));
+      guides.appendChild(svgEl('line', {
+        x1: lenX - 4, y1: hemEndY, x2: lenX + 4, y2: hemEndY,
+        stroke: '#6D6155', 'stroke-width': '1.1'
+      }));
+
+      const midY = (topY + hemEndY) / 2;
+      guides.appendChild(svgEl('text', {
+        x: lenX + 18, y: midY.toFixed(1),
+        'text-anchor': 'middle',
+        fill: '#2B2520',
+        'font-size': '11.5',
+        'font-weight': '700',
+        transform: `rotate(-90 ${(lenX + 18)} ${midY.toFixed(1)})`,
+        'data-guide': 'length-label'
+      }, 'Length 28 cm (107 rows)'));
+
+      svgNode.appendChild(guides);
     }
   }
 
-  function buildSectionJumpButtons(sections) {
-    if (dom.logJumpBar.childElementCount === sections.length) return;
-    dom.logJumpBar.textContent = '';
-    const frag = document.createDocumentFragment();
-    for (const sec of sections) {
+  // =========================================================================
+  // RENDERING VIEWS FROM AUTHORITATIVE STATE
+  // =========================================================================
+  function renderHeaderAndModes() {
+    const s = state.serverState;
+    if (!s) return;
+    const { mode, locked } = s.session;
+
+    // Mode radio buttons
+    for (const btn of dom.modeBtns) {
+      const isCurrent = btn.dataset.mode === mode;
+      btn.setAttribute('aria-checked', String(isCurrent));
+    }
+
+    // P1: Touch lock toggle strictly visible ONLY in Active Knitting Mode (hidden in Planning & Stash)
+    dom.lockToggleWrap.hidden = mode !== 'active';
+    dom.btnLockToggle.setAttribute('aria-checked', String(locked));
+    dom.lockIcon.textContent = locked ? '🔒' : '🔓';
+    dom.lockText.textContent = locked ? 'Locked' : 'Unlocked';
+
+    // Strict inactive mode panel hiding
+    dom.viewActive.hidden = mode !== 'active';
+    dom.viewPlanning.hidden = mode !== 'planning';
+    dom.viewStash.hidden = mode !== 'stash';
+
+    if (!s.persistenceAvailable && s.persistenceWarning) {
+      dom.persistenceBanner.textContent = s.persistenceWarning;
+      dom.persistenceBanner.hidden = false;
+    } else {
+      dom.persistenceBanner.hidden = true;
+    }
+  }
+
+  function renderActionBanner() {
+    const s = state.serverState;
+    if (!s) return;
+    const el = dom.actionBanner;
+    el.innerHTML = '';
+
+    // P3: Never stack Confirm and Undo simultaneously
+    if (state.confirmBanner) {
+      el.className = 'action-banner banner-confirm';
+      const label = state.confirmBanner.action === 'reset'
+        ? 'Reset knitting progress back to Step 1?'
+        : 'Jump directly to Finish (Step 233)?';
+      const confirmBtnLabel = state.confirmBanner.action === 'reset' ? 'Confirm Reset' : 'Confirm Finish';
+
+      const msgSpan = document.createElement('span');
+      msgSpan.textContent = label;
+
+      const actions = document.createElement('div');
+      actions.className = 'banner-actions';
+
+      const btnYes = document.createElement('button');
+      btnYes.type = 'button';
+      btnYes.className = 'btn-banner btn-banner-danger';
+      btnYes.id = 'btnConfirmDestructive';
+      btnYes.textContent = confirmBtnLabel;
+      btnYes.addEventListener('click', () => executeConfirmedDestructiveJump());
+
+      const btnCancel = document.createElement('button');
+      btnCancel.type = 'button';
+      btnCancel.className = 'btn-banner';
+      btnCancel.id = 'btnCancelDestructive';
+      btnCancel.textContent = 'Cancel';
+      btnCancel.addEventListener('click', () => {
+        state.confirmBanner = null;
+        renderActionBanner();
+      });
+
+      actions.appendChild(btnYes);
+      actions.appendChild(btnCancel);
+      el.appendChild(msgSpan);
+      el.appendChild(actions);
+      el.hidden = false;
+      return;
+    }
+
+    if (s.session.lastUndoStep !== null && s.session.lastUndoStep !== undefined) {
+      const prevStep = s.session.lastUndoStep;
+      el.className = 'action-banner banner-undo';
+
+      const msgSpan = document.createElement('span');
+      msgSpan.textContent = `Jumped from Step ${prevStep}.`;
+
+      const actions = document.createElement('div');
+      actions.className = 'banner-actions';
+
+      const btnUndo = document.createElement('button');
+      btnUndo.type = 'button';
+      btnUndo.className = 'btn-banner';
+      btnUndo.id = 'btnUndoJump';
+      btnUndo.textContent = `Undo (Step ${prevStep})`;
+      btnUndo.addEventListener('click', () => handleUndoJump());
+
+      const btnDismiss = document.createElement('button');
+      btnDismiss.type = 'button';
+      btnDismiss.className = 'btn-banner-dismiss';
+      btnDismiss.id = 'btnDismissUndo';
+      btnDismiss.setAttribute('aria-label', 'Dismiss undo banner');
+      btnDismiss.textContent = '×';
+      btnDismiss.addEventListener('click', () => handleDismissUndo());
+
+      actions.appendChild(btnUndo);
+      actions.appendChild(btnDismiss);
+      el.appendChild(msgSpan);
+      el.appendChild(actions);
+      el.hidden = false;
+      return;
+    }
+
+    el.hidden = true;
+  }
+
+  function renderBreakdown(step) {
+    const b = step.breakdown;
+    const cells = [];
+    if (b.type === 'neck') {
+      cells.push(['Neckband Sts', b.total]);
+    } else if (b.type === 'yoke') {
+      cells.push(['Right Back', b.rBack]);
+      cells.push(['Right Sleeve', b.rSleeve]);
+      cells.push(['Front', b.front]);
+      cells.push(['Left Sleeve', b.lSleeve]);
+      cells.push(['Left Back', b.lBack]);
+      cells.push(['Total Yoke', b.total]);
+    } else if (b.type === 'body') {
+      cells.push(['Body Active', b.bodySts]);
+      cells.push(['Held Sleeves', `${b.heldSleeve} × 2`]);
+      cells.push(['Underarm CO', `${b.underarmCO} / side`]);
+    } else if (b.type === 'hem') {
+      cells.push(['Rolled Hem Sts', b.bodySts]);
+    } else if (b.type === 'sleeve') {
+      cells.push(['Sleeve Active', b.sleeveSts]);
+      cells.push(['Decreases Done', `${b.decCount} / ${b.totalDecs}`]);
+    } else if (b.type === 'cuff') {
+      cells.push(['Rolled Cuff Sts', b.sleeveSts]);
+    }
+
+    dom.inspBreakdown.innerHTML = cells.map(([label, val]) => `
+      <div class="breakdown-cell">
+        <span class="breakdown-label">${escapeHtml(label)}</span>
+        <span class="breakdown-value">${escapeHtml(val)}</span>
+      </div>
+    `).join('');
+  }
+
+  function renderActiveView() {
+    const s = state.serverState;
+    if (!s) return;
+    const { currentStep, locked } = s.session;
+    const step = s.activeStep;
+    const palMap = {
+      yellow: s.pattern.palette.main.hex,
+      lightBlue: s.pattern.palette.stripe.hex,
+      red: s.pattern.palette.trim.hex
+    };
+
+    // Tabs & P4 (hide Guides when Row-by-Row Log tab is active)
+    const isLog = state.activeTab === 'log';
+    dom.tabFlatFront.setAttribute('aria-selected', String(!isLog));
+    dom.tabRowLog.setAttribute('aria-selected', String(isLog));
+    dom.panelFlatFront.hidden = isLog;
+    dom.panelRowLog.hidden = !isLog;
+    dom.activeGuidesLabel.hidden = isLog;
+
+    // Inspector
+    dom.inspColorSwatch.style.backgroundColor = palMap[step.colorKey] || '#FAF7F2';
+    dom.inspSectionTitle.textContent = step.sectionTitle;
+    dom.inspStepBadge.textContent = `Row ${step.step} / ${s.meta.totalSteps}`;
+    dom.inspModeBadge.textContent = step.mode;
+    dom.inspAlertColor.hidden = !step.colorChange;
+    dom.inspAlertNeedle.hidden = !step.needleChange;
+    if (step.needleChange) dom.inspAlertNeedle.textContent = `Needle ${step.needleSize}`;
+    dom.inspStripePos.textContent = step.stripePosText;
+    dom.inspNeedleBadge.textContent = step.needle;
+    dom.inspInstruction.textContent = step.instruction;
+    dom.inspSwedish.textContent = `SE: ${step.swedish}`;
+    renderBreakdown(step);
+
+    // Zero-shift steppers (always active regardless of touch lock, bounded at 1 and 233)
+    dom.btnStepPrev.disabled = currentStep <= 1;
+    dom.btnStepNext.disabled = currentStep >= s.meta.totalSteps;
+
+    // Banner
+    renderActionBanner();
+
+    // Timeline lock state
+    dom.timelineCard.classList.toggle('is-unlocked', !locked);
+    dom.timelineLockPill.textContent = locked ? 'Locked' : 'Unlocked';
+    dom.timelineHint.textContent = locked
+      ? 'Locked against accidental touches — use − / + above.'
+      : 'Unlocked — scrub timeline, play, or jump to any section.';
+
+    dom.rowScrubber.disabled = locked;
+    dom.rowScrubber.value = String(currentStep);
+    dom.rowScrubber.setAttribute('aria-valuenow', String(currentStep));
+    dom.scrubberReadout.textContent = `${currentStep} / ${s.meta.totalSteps}`;
+
+    dom.btnPlayPause.disabled = locked;
+    dom.btnPlayPause.textContent = state.isPlaying ? '⏸ Pause' : '▶ Play';
+    dom.btnReset.disabled = locked;
+    dom.btnFinish.disabled = locked;
+
+    if (locked && state.isPlaying) {
+      stopPlayback();
+    }
+
+    // SVG
+    if (!isLog) {
+      renderGarmentSvg(dom.activeGarmentSvg, state.steps, s.pattern, currentStep, false, state.showActiveGuides);
+    }
+
+    // Row-by-Row Log lock states & active highlight
+    dom.logLockHint.textContent = locked
+      ? 'Locked — unlock touch lock to jump by clicking a section or row.'
+      : 'Unlocked — click any section button or row below to jump immediately.';
+    updateRowLogState(false);
+  }
+
+  function buildRowLogDom() {
+    const s = state.serverState;
+    if (!s || !state.steps.length) return;
+
+    // 9 Section jump buttons
+    dom.sectionJumps.innerHTML = '';
+    for (const sec of s.meta.sections) {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'jump-btn';
+      btn.className = 'section-jump-btn';
       btn.dataset.section = sec.key;
       btn.dataset.startStep = String(sec.startStep);
       btn.textContent = sec.label;
-      btn.setAttribute('aria-label', `Jump to ${sec.label} (Step ${sec.startStep})`);
       btn.addEventListener('click', () => handleSectionJump(sec.startStep, sec.label));
-      frag.appendChild(btn);
+      dom.sectionJumps.appendChild(btn);
     }
-    dom.logJumpBar.appendChild(frag);
-  }
 
-  function buildLogList() {
-    dom.logList.textContent = '';
+    // All 233 rows
     const frag = document.createDocumentFragment();
-    for (const st of appState.steps) {
+    const palMap = {
+      yellow: s.pattern.palette.main.hex,
+      lightBlue: s.pattern.palette.stripe.hex,
+      red: s.pattern.palette.trim.hex
+    };
+    const secShort = {
+      neck: 'Neck',
+      yokeFlat: 'Yoke Flat',
+      yokeRound: 'Yoke Rnd',
+      body: 'Body',
+      hem: 'Hem',
+      leftSleeve: 'L Sleeve',
+      leftCuff: 'L Cuff',
+      rightSleeve: 'R Sleeve',
+      rightCuff: 'R Cuff'
+    };
+
+    for (const st of state.steps) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'log-row';
       btn.setAttribute('role', 'listitem');
       btn.dataset.step = String(st.step);
-
-      const stepSpan = document.createElement('span');
-      stepSpan.className = 'log-row-step';
-      stepSpan.textContent = `#${st.step}`;
-
-      const swatch = document.createElement('span');
-      swatch.className = `swatch swatch-${st.role}`;
-      swatch.setAttribute('aria-hidden', 'true');
-
-      const body = document.createElement('span');
-      body.className = 'log-row-body';
-
-      const title = document.createElement('span');
-      title.className = 'log-row-title';
-      title.textContent = `${st.sectionTitle} · ${st.activeSts} sts`;
-
-      const sub = document.createElement('span');
-      sub.className = 'log-row-sub';
-      sub.textContent = st.instruction;
-
-      body.appendChild(title);
-      body.appendChild(sub);
-      btn.appendChild(stepSpan);
-      btn.appendChild(swatch);
-      btn.appendChild(body);
-
-      btn.addEventListener('click', () => handleSectionJump(st.step, `Step ${st.step}`));
+      btn.innerHTML = `
+        <span class="log-step-num">#${st.step}</span>
+        <i class="dot" style="background:${palMap[st.colorKey]}"></i>
+        <span class="log-section-tag">${escapeHtml(secShort[st.section] || st.section)}</span>
+        <span class="log-text">${escapeHtml(st.instruction)}</span>
+        <span class="log-sts">${st.activeSts}${NBSP}sts</span>
+      `;
+      btn.addEventListener('click', () => handleRowLogJump(st.step));
       frag.appendChild(btn);
     }
-    dom.logList.appendChild(frag);
+
+    dom.rowLogList.innerHTML = '';
+    dom.rowLogList.appendChild(frag);
   }
 
-  function syncLogState() {
-    if (!appState.data) return;
-    const { currentStep, locked, mode } = appState.data.session;
-    const activeSection = appState.data.activeStep.section;
-    const isLockedInActive = mode === 'active' && locked;
+  function scrollLogRowIntoView(stepNum) {
+    if (state.activeTab !== 'log') return;
+    const list = dom.rowLogList;
+    const rowEl = list.querySelector(`.log-row[data-step="${stepNum}"]`);
+    if (!rowEl) return;
 
-    dom.logLockHint.hidden = !isLockedInActive;
+    // Exact scroll positioning relative to scrollable container (never overshoots!)
+    const targetTop = rowEl.offsetTop - Math.floor((list.clientHeight - rowEl.offsetHeight) / 3);
+    const maxScroll = Math.max(0, list.scrollHeight - list.clientHeight);
+    list.scrollTop = Math.max(0, Math.min(maxScroll, targetTop));
+  }
 
-    const jumpBtns = dom.logJumpBar.querySelectorAll('.jump-btn');
+  function updateRowLogState(shouldScroll) {
+    const s = state.serverState;
+    if (!s) return;
+    const { currentStep, locked } = s.session;
+    const activeSection = s.activeStep.section;
+
+    const jumpBtns = dom.sectionJumps.querySelectorAll('.section-jump-btn');
     for (const btn of jumpBtns) {
-      btn.disabled = isLockedInActive;
-      btn.classList.toggle('is-current-section', btn.dataset.section === activeSection);
+      btn.disabled = locked;
+      btn.classList.toggle('is-current', btn.dataset.section === activeSection);
     }
 
-    const rows = dom.logList.querySelectorAll('.log-row');
+    const rows = dom.rowLogList.querySelectorAll('.log-row');
     for (const row of rows) {
-      const stepNum = Number(row.dataset.step);
-      const isCur = stepNum === currentStep;
-      row.disabled = isLockedInActive;
+      row.disabled = locked;
+      const isCur = Number(row.dataset.step) === currentStep;
       row.classList.toggle('is-active', isCur);
-      if (isCur) {
-        row.setAttribute('aria-current', 'step');
-      } else {
-        row.removeAttribute('aria-current');
-      }
+      row.setAttribute('aria-current', isCur ? 'step' : 'false');
+    }
+
+    if (shouldScroll) {
+      scrollLogRowIntoView(currentStep);
     }
   }
 
-  function createSvgEl(tag, attrs = {}) {
-    const el = document.createElementNS(SVG_NS, tag);
-    for (const [k, v] of Object.entries(attrs)) {
-      el.setAttribute(k, String(v));
+  // =========================================================================
+  // PLANNING MODE RENDERING (P5, P6, P8 focus-preserving in-place updates)
+  // =========================================================================
+  function populateRoleLinkSelectors() {
+    if (!state.stashInventory) return;
+    const entries = state.stashInventory.entries;
+    const links = state.serverState ? state.serverState.roleLinks : { main: null, stripe: null, trim: null };
+
+    for (const roleKey of ['main', 'stripe', 'trim']) {
+      const sel = dom.roles[roleKey].select;
+      const currentVal = links[roleKey] || '';
+      const frag = document.createDocumentFragment();
+      const optNone = document.createElement('option');
+      optNone.value = '';
+      optNone.textContent = 'Manual (unlinked)';
+      frag.appendChild(optNone);
+
+      for (const e of entries) {
+        const opt = document.createElement('option');
+        opt.value = e.id;
+        const labelBrand = e.confidence === 'confirmed' ? `${e.brand} ${e.yarnLine}` : `${e.brand}`;
+        opt.textContent = `${e.id} · ${e.color} (${labelBrand})`;
+        frag.appendChild(opt);
+      }
+
+      sel.innerHTML = '';
+      sel.appendChild(frag);
+      sel.value = currentVal;
     }
-    return el;
   }
 
-  function renderGarmentSvg() {
-    if (!appState.data || appState.steps.length !== 233) return;
-    const svg = dom.garmentSvg;
-    svg.textContent = '';
+  function updateBudgetRoleCardInPlace(roleKey, roleBudget, syncInputValue) {
+    const ui = dom.roles[roleKey];
+    const b = roleBudget;
 
-    const { session, palette, activeStep } = appState.data;
-    const isPlanning = session.mode === 'planning';
-    const visibleLimit = isPlanning ? 233 : session.currentStep;
+    ui.mpg.textContent = b.metersPerGramLabel.replace(' ', NBSP);
 
-    const cx = 250;
-    const rowH = 2.45;
-    const topY = 34;
-    const neckRows = 5;
-    const yokeRows = 41;
-    const bodyRounds = 56;
-    const hemRows = 5;
-    const sleeveRounds = 58;
-    const cuffRows = 5;
-    const totalSleeveRows = sleeveRounds + cuffRows; // 63
-
-    const neckW = 70;
-    const bodyW = 152;
-    const hemW = 140;
-    const sleeveRowH = 2.38;
-    const sleeveLen = totalSleeveRows * sleeveRowH; // 149.94
-    const sleeveTopW = 54;
-    const sleeveCuffW = 39;
-    const sleeveAngleDeg = 30;
-
-    const yokeStartY = topY + neckRows * rowH; // 46.25
-    const bodyStartY = yokeStartY + yokeRows * rowH; // 146.7
-    const hemStartY = bodyStartY + bodyRounds * rowH; // 283.9
-    const hemEndY = hemStartY + hemRows * rowH; // 296.15
-
-    const roleHex = {
-      main: palette.main.hex,
-      stripe: palette.stripe.hex,
-      trim: palette.trim.hex,
-    };
-    const roleDark = {
-      main: palette.main.dark,
-      stripe: palette.stripe.dark,
-      trim: palette.trim.dark,
-    };
-
-    // 1. Ghost silhouette (body + sleeves)
-    const ghostGroup = createSvgEl('g', { id: 'svgGhost', opacity: '0.72' });
-
-    const bodyGhostPts = [
-      `${cx - neckW / 2},${topY}`,
-      `${cx + neckW / 2},${topY}`,
-      `${cx + neckW / 2},${yokeStartY}`,
-      `${cx + bodyW / 2},${bodyStartY}`,
-      `${cx + bodyW / 2},${hemStartY}`,
-      `${cx + hemW / 2},${hemEndY}`,
-      `${cx - hemW / 2},${hemEndY}`,
-      `${cx - bodyW / 2},${hemStartY}`,
-      `${cx - bodyW / 2},${bodyStartY}`,
-      `${cx - neckW / 2},${yokeStartY}`,
-    ].join(' ');
-
-    ghostGroup.appendChild(
-      createSvgEl('polygon', {
-        points: bodyGhostPts,
-        fill: '#EDE4D5',
-        stroke: '#B5A898',
-        'stroke-width': '1.2',
-        'stroke-dasharray': '4 3',
-      })
-    );
-
-    // Anatomical Front View:
-    // Viewer's LEFT = Right Sleeve (side = -1, rotate +30deg)
-    // Viewer's RIGHT = Left Sleeve (side = +1, rotate -30deg)
-    const sleeveDefs = [
-      {
-        id: 'rightSleeveGroup',
-        side: -1,
-        mainSec: 'rightSleeve',
-        cuffSec: 'rightCuff',
-        anchorX: cx - bodyW / 2,
-        anchorY: bodyStartY,
-        rotate: sleeveAngleDeg,
-      },
-      {
-        id: 'leftSleeveGroup',
-        side: 1,
-        mainSec: 'leftSleeve',
-        cuffSec: 'leftCuff',
-        anchorX: cx + bodyW / 2,
-        anchorY: bodyStartY,
-        rotate: -sleeveAngleDeg,
-      },
-    ];
-
-    const sleeveGroups = [];
-
-    for (const def of sleeveDefs) {
-      const g = createSvgEl('g', {
-        id: def.id,
-        transform: `translate(${def.anchorX.toFixed(1)}, ${def.anchorY.toFixed(1)}) rotate(${def.rotate})`,
-      });
-      const xOuterTop = def.side === -1 ? -sleeveTopW : sleeveTopW;
-      const xOuterCuff = def.side === -1 ? -sleeveCuffW : sleeveCuffW;
-      const sleeveGhostPts = [
-        `0,0`,
-        `${xOuterTop},0`,
-        `${xOuterCuff},${sleeveLen.toFixed(1)}`,
-        `0,${sleeveLen.toFixed(1)}`,
-      ].join(' ');
-      g.appendChild(
-        createSvgEl('polygon', {
-          points: sleeveGhostPts,
-          fill: '#EDE4D5',
-          stroke: '#B5A898',
-          'stroke-width': '1.2',
-          'stroke-dasharray': '4 3',
-        })
-      );
-
-      // Render knitted sleeve rows
-      const slSteps = appState.steps.filter(
-        (st) => st.section === def.mainSec || st.section === def.cuffSec
-      );
-      let activeSleeveOverlay = null;
-      slSteps.forEach((st, idx) => {
-        if (st.step > visibleLimit) return;
-        const y = idx * sleeveRowH;
-        const t = Math.min(1, idx / Math.max(1, sleeveRounds));
-        const curW =
-          idx < sleeveRounds
-            ? sleeveTopW + (sleeveCuffW - sleeveTopW) * t
-            : sleeveCuffW;
-        const x = def.side === -1 ? -curW : 0;
-
-        g.appendChild(
-          createSvgEl('rect', {
-            x: x.toFixed(1),
-            y: y.toFixed(2),
-            width: curW.toFixed(1),
-            height: (sleeveRowH + 0.35).toFixed(2),
-            fill: roleHex[st.role],
-          })
-        );
-
-        // Subtle texture stripe cue for rolled cuff vs stockinette stripe
-        if (st.stitchType === 'rolled' || st.role === 'stripe') {
-          g.appendChild(
-            createSvgEl('line', {
-              x1: (x + 1.5).toFixed(1),
-              y1: (y + sleeveRowH * 0.5).toFixed(2),
-              x2: (x + curW - 1.5).toFixed(1),
-              y2: (y + sleeveRowH * 0.5).toFixed(2),
-              stroke: roleDark[st.role],
-              'stroke-width': st.stitchType === 'rolled' ? '0.9' : '0.55',
-              'stroke-dasharray': st.stitchType === 'rolled' ? '2 2' : '3 2',
-              opacity: '0.6',
-            })
-          );
-        }
-
-        if (!isPlanning && st.step === session.currentStep) {
-          activeSleeveOverlay = { x1: x, x2: x + curW, y: y + sleeveRowH * 0.5 };
-        }
-      });
-
-      if (activeSleeveOverlay) {
-        g.appendChild(buildActiveMarker(activeSleeveOverlay.x1, activeSleeveOverlay.x2, activeSleeveOverlay.y));
-      }
-
-      sleeveGroups.push(g);
-    }
-
-    svg.appendChild(ghostGroup);
-    for (const sg of sleeveGroups) {
-      svg.appendChild(sg);
-    }
-
-    // 2. Knitted Body / Yoke / Neck / Hem rows
-    const knittedBodyGroup = createSvgEl('g', { id: 'svgBodyKnitted' });
-    let activeBodyOverlay = null;
-
-    for (const st of appState.steps) {
-      if (st.step > visibleLimit) continue;
-      let x1 = 0;
-      let x2 = 0;
-      let y = 0;
-
-      if (st.section === 'neck') {
-        y = topY + (st.rowInSection - 1) * rowH;
-        x1 = cx - neckW / 2;
-        x2 = cx + neckW / 2;
-      } else if (st.section === 'yokeFlat' || st.section === 'yokeRound') {
-        const t = st.rowInSection / yokeRows;
-        const curW = neckW + (bodyW - neckW) * t;
-        y = yokeStartY + (st.rowInSection - 1) * rowH;
-        x1 = cx - curW / 2;
-        x2 = cx + curW / 2;
-      } else if (st.section === 'body') {
-        y = bodyStartY + (st.rowInSection - 1) * rowH;
-        x1 = cx - bodyW / 2;
-        x2 = cx + bodyW / 2;
-      } else if (st.section === 'hem') {
-        y = hemStartY + (st.rowInSection - 1) * rowH;
-        x1 = cx - hemW / 2;
-        x2 = cx + hemW / 2;
-      } else {
-        continue;
-      }
-
-      knittedBodyGroup.appendChild(
-        createSvgEl('rect', {
-          x: x1.toFixed(1),
-          y: y.toFixed(2),
-          width: (x2 - x1).toFixed(1),
-          height: (rowH + 0.35).toFixed(2),
-          fill: roleHex[st.role],
-        })
-      );
-
-      if (st.stitchType === 'rolled' || st.role === 'stripe') {
-        knittedBodyGroup.appendChild(
-          createSvgEl('line', {
-            x1: (x1 + 2).toFixed(1),
-            y1: (y + rowH * 0.5).toFixed(2),
-            x2: (x2 - 2).toFixed(1),
-            y2: (y + rowH * 0.5).toFixed(2),
-            stroke: roleDark[st.role],
-            'stroke-width': st.stitchType === 'rolled' ? '0.9' : '0.55',
-            'stroke-dasharray': st.stitchType === 'rolled' ? '2 2' : '3 2',
-            opacity: '0.6',
-          })
-        );
-      }
-
-      if (!isPlanning && st.step === session.currentStep) {
-        activeBodyOverlay = { x1, x2, y: y + rowH * 0.5 };
-      }
-    }
-
-    // Subtle raglan diagonal seams once yoke starts
-    if (visibleLimit > neckRows) {
-      const yokeProgress = Math.min(1, (visibleLimit - neckRows) / yokeRows);
-      const endY = yokeStartY + yokeProgress * (bodyStartY - yokeStartY);
-      const leftStartX = cx - neckW * 0.36;
-      const rightStartX = cx + neckW * 0.36;
-      const leftEndX = leftStartX + yokeProgress * (cx - bodyW / 2 + 4 - leftStartX);
-      const rightEndX = rightStartX + yokeProgress * (cx + bodyW / 2 - 4 - rightStartX);
-
-      for (const [sx, ex] of [
-        [leftStartX, leftEndX],
-        [rightStartX, rightEndX],
-      ]) {
-        knittedBodyGroup.appendChild(
-          createSvgEl('line', {
-            x1: sx.toFixed(1),
-            y1: yokeStartY.toFixed(1),
-            x2: ex.toFixed(1),
-            y2: endY.toFixed(1),
-            stroke: '#7A6C5D',
-            'stroke-width': '1.2',
-            'stroke-dasharray': '3 2',
-            opacity: '0.75',
-          })
-        );
-      }
-    }
-
-    // Crisp outer garment contour for knitted body
-    if (visibleLimit >= 1) {
-      knittedBodyGroup.appendChild(
-        createSvgEl('rect', {
-          x: (cx - 2).toFixed(1),
-          y: (topY - 0.5).toFixed(1),
-          width: '4',
-          height: (neckRows * rowH * 0.85).toFixed(1),
-          fill: '#F6F0E6',
-          opacity: '0.85',
-        })
-      );
-    }
-
-    if (activeBodyOverlay) {
-      knittedBodyGroup.appendChild(
-        buildActiveMarker(activeBodyOverlay.x1, activeBodyOverlay.x2, activeBodyOverlay.y)
-      );
-    }
-
-    svg.appendChild(knittedBodyGroup);
-
-    // 3. Guides Layer (P2: R Sleeve / L Sleeve strictly OUTSIDE knitted fabric, toggled with Guides)
-    if (appState.showGuides) {
-      const guides = createSvgEl('g', { id: 'svgGuides', class: 'svg-guides' });
-
-      // Keyhole guide (top center, above neck)
-      guides.appendChild(
-        createSvgEl('line', {
-          x1: cx,
-          y1: '21',
-          x2: cx,
-          y2: (topY - 2).toFixed(1),
-          stroke: '#6D6155',
-          'stroke-width': '1',
-          'stroke-dasharray': '2 2',
-        })
-      );
-      const keyholeText = createSvgEl('text', {
-        x: cx,
-        y: '16',
-        'text-anchor': 'middle',
-        fill: '#6D6155',
-        'font-size': '10.5',
-        'font-weight': '600',
-      });
-      keyholeText.textContent = 'Back-neck keyhole (Flat Rows 1–16)';
-      guides.appendChild(keyholeText);
-
-      // P2: R Sleeve label positioned strictly OUTSIDE the outer left edge of Right Sleeve
-      const rSleeveText = createSvgEl('text', {
-        id: 'labelRightSleeve',
-        x: '82',
-        y: '148',
-        'text-anchor': 'end',
-        fill: '#2B2520',
-        'font-size': '11',
-        'font-weight': '700',
-      });
-      rSleeveText.textContent = 'R Sleeve';
-      guides.appendChild(rSleeveText);
-      guides.appendChild(
-        createSvgEl('line', {
-          x1: '86',
-          y1: '144',
-          x2: '104',
-          y2: '144',
-          stroke: '#6D6155',
-          'stroke-width': '1',
-          'stroke-dasharray': '2 2',
-        })
-      );
-
-      // P2: L Sleeve label positioned strictly OUTSIDE the outer right edge of Left Sleeve
-      const lSleeveText = createSvgEl('text', {
-        id: 'labelLeftSleeve',
-        x: '418',
-        y: '148',
-        'text-anchor': 'start',
-        fill: '#2B2520',
-        'font-size': '11',
-        'font-weight': '700',
-      });
-      lSleeveText.textContent = 'L Sleeve';
-      guides.appendChild(lSleeveText);
-      guides.appendChild(
-        createSvgEl('line', {
-          x1: '396',
-          y1: '144',
-          x2: '414',
-          y2: '144',
-          stroke: '#6D6155',
-          'stroke-width': '1',
-          'stroke-dasharray': '2 2',
-        })
-      );
-
-      // Chest 52 cm guide below hem
-      guides.appendChild(
-        createSvgEl('line', {
-          x1: (cx - bodyW / 2).toFixed(1),
-          y1: '316',
-          x2: (cx + bodyW / 2).toFixed(1),
-          y2: '316',
-          stroke: '#6D6155',
-          'stroke-width': '1.1',
-        })
-      );
-      guides.appendChild(
-        createSvgEl('line', {
-          x1: (cx - bodyW / 2).toFixed(1),
-          y1: '312',
-          x2: (cx - bodyW / 2).toFixed(1),
-          y2: '320',
-          stroke: '#6D6155',
-          'stroke-width': '1.1',
-        })
-      );
-      guides.appendChild(
-        createSvgEl('line', {
-          x1: (cx + bodyW / 2).toFixed(1),
-          y1: '312',
-          x2: (cx + bodyW / 2).toFixed(1),
-          y2: '320',
-          stroke: '#6D6155',
-          'stroke-width': '1.1',
-        })
-      );
-      const chestText = createSvgEl('text', {
-        x: cx,
-        y: '332',
-        'text-anchor': 'middle',
-        fill: '#6D6155',
-        'font-size': '10.5',
-        'font-weight': '600',
-      });
-      chestText.textContent = 'Chest 52 cm';
-      guides.appendChild(chestText);
-
-      // Length 28 cm guide on far left (well outside Right Sleeve cuff x >= 65)
-      guides.appendChild(
-        createSvgEl('line', {
-          x1: '18',
-          y1: topY.toFixed(1),
-          x2: '18',
-          y2: hemEndY.toFixed(1),
-          stroke: '#6D6155',
-          'stroke-width': '1.1',
-        })
-      );
-      guides.appendChild(
-        createSvgEl('line', {
-          x1: '14',
-          y1: topY.toFixed(1),
-          x2: '22',
-          y2: topY.toFixed(1),
-          stroke: '#6D6155',
-          'stroke-width': '1.1',
-        })
-      );
-      guides.appendChild(
-        createSvgEl('line', {
-          x1: '14',
-          y1: hemEndY.toFixed(1),
-          x2: '22',
-          y2: hemEndY.toFixed(1),
-          stroke: '#6D6155',
-          'stroke-width': '1.1',
-        })
-      );
-      const lenText = createSvgEl('text', {
-        x: '24',
-        y: '68',
-        'text-anchor': 'start',
-        fill: '#6D6155',
-        'font-size': '10.5',
-        'font-weight': '600',
-      });
-      lenText.textContent = 'Length 28 cm';
-      guides.appendChild(lenText);
-
-      // Sleeve 17 cm label below Left Sleeve cuff (y >= 292, cuff ends ~277)
-      const sleeveDimText = createSvgEl('text', {
-        x: '422',
-        y: '296',
-        'text-anchor': 'middle',
-        fill: '#6D6155',
-        'font-size': '10.5',
-        'font-weight': '600',
-      });
-      sleeveDimText.textContent = 'Sleeve 17 cm';
-      guides.appendChild(sleeveDimText);
-
-      svg.appendChild(guides);
-    }
-
-    // Accessible SVG description
-    svg.setAttribute(
-      'aria-label',
-      isPlanning
-        ? `Full finished garment preview of Lille Stribe 6m at ${session.mainRows} Main / ${session.stripeRows} Stripe`
-        : `Lille Stribe 6m progress at Step ${session.currentStep} of 233 (${activeStep.sectionTitle})`
-    );
-  }
-
-  /**
-   * High-contrast dual-tone active-row marker (#FFFFFF halo + #1F1A17 dark ink)
-   * ensuring >= 3:1 contrast against Main (#F5E6A8), Stripe (#A8C8D8), and Trim (#C82828).
-   */
-  function buildActiveMarker(x1, x2, y) {
-    const g = createSvgEl('g', { id: 'activeRowMarker', 'data-marker': 'active-row' });
-    // White outer halo
-    g.appendChild(
-      createSvgEl('line', {
-        x1: (x1 - 5).toFixed(1),
-        y1: y.toFixed(2),
-        x2: (x2 + 5).toFixed(1),
-        y2: y.toFixed(2),
-        stroke: '#FFFFFF',
-        'stroke-width': '5',
-        'stroke-linecap': 'round',
-      })
-    );
-    // Dark ink core line (#1F1A17)
-    g.appendChild(
-      createSvgEl('line', {
-        x1: (x1 - 5).toFixed(1),
-        y1: y.toFixed(2),
-        x2: (x2 + 5).toFixed(1),
-        y2: y.toFixed(2),
-        stroke: '#1F1A17',
-        'stroke-width': '2.4',
-        'stroke-linecap': 'round',
-      })
-    );
-    // Left & right high-contrast chevron pointers
-    const leftTri = `${(x1 - 11).toFixed(1)},${(y - 4.2).toFixed(2)} ${(x1 - 4).toFixed(1)},${y.toFixed(2)} ${(x1 - 11).toFixed(1)},${(y + 4.2).toFixed(2)}`;
-    const rightTri = `${(x2 + 11).toFixed(1)},${(y - 4.2).toFixed(2)} ${(x2 + 4).toFixed(1)},${y.toFixed(2)} ${(x2 + 11).toFixed(1)},${(y + 4.2).toFixed(2)}`;
-    for (const pts of [leftTri, rightTri]) {
-      g.appendChild(
-        createSvgEl('polygon', {
-          points: pts,
-          fill: '#1F1A17',
-          stroke: '#FFFFFF',
-          'stroke-width': '1.2',
-        })
-      );
-    }
-    return g;
-  }
-
-  function renderBreakdown(step) {
-    const grid = dom.breakdownGrid;
-    grid.textContent = '';
-    const bd = step.breakdown || {};
-    const tiles = [];
-
-    if (bd.type === 'yoke') {
-      tiles.push({ label: 'Right Back', val: `${bd.rBack} sts` });
-      tiles.push({ label: 'Right Sleeve', val: `${bd.rSleeve} sts` });
-      tiles.push({ label: 'Front', val: `${bd.front} sts` });
-      tiles.push({ label: 'Left Sleeve', val: `${bd.lSleeve} sts` });
-      tiles.push({ label: 'Left Back', val: `${bd.lBack} sts` });
-      tiles.push({ label: 'Total', val: `${bd.total} sts`, total: true });
-    } else if (bd.type === 'body') {
-      tiles.push({ label: 'Body Active', val: `${bd.bodySts} sts`, total: true });
-      tiles.push({ label: 'Held Sleeves', val: `${bd.heldSleeve} × 2` });
-      tiles.push({ label: 'Underarm CO', val: `${bd.underarmCO} / side` });
-    } else if (bd.type === 'sleeve') {
-      tiles.push({ label: 'Active Sleeve', val: `${bd.sleeveSts} sts`, total: true });
-      tiles.push({ label: 'Decreases', val: `${bd.decCount} / ${bd.decTotal || 4}` });
-      tiles.push({ label: 'Underarm Pickup', val: `${bd.pickupSts || 4} sts` });
-    } else if (bd.type === 'hem') {
-      tiles.push({ label: 'Rolled Hem', val: `${bd.bodySts} sts`, total: true });
-      tiles.push({ label: 'Needle', val: step.needleSize });
-    } else if (bd.type === 'cuff') {
-      tiles.push({ label: 'Rolled Cuff', val: `${bd.sleeveSts} sts`, total: true });
-      tiles.push({ label: 'Needle', val: step.needleSize });
+    // Status pill
+    ui.status.className = `status-pill status-${b.status}`;
+    if (b.status === 'pass') {
+      ui.status.textContent = 'Pass (+10% safe)';
+    } else if (b.status === 'tight') {
+      ui.status.textContent = 'Tight (<10% buffer)';
     } else {
-      tiles.push({ label: 'Neckband Cast-On', val: `${bd.total || step.activeSts} sts`, total: true });
-      tiles.push({ label: 'Needle', val: step.needleSize });
-      tiles.push({ label: 'Reserved Tail', val: '30 cm' });
+      ui.status.textContent = `Short (${b.deficitGrams.toFixed(1)}${NBSP}g)`;
     }
 
-    const frag = document.createDocumentFragment();
-    for (const t of tiles) {
-      const div = document.createElement('div');
-      div.className = `breakdown-tile${t.total ? ' is-total' : ''}`;
-      const lbl = document.createElement('span');
-      lbl.className = 'breakdown-label';
-      lbl.textContent = t.label;
-      const val = document.createElement('span');
-      val.className = 'breakdown-val nowrap';
-      val.textContent = t.val;
-      div.appendChild(lbl);
-      div.appendChild(val);
-      frag.appendChild(div);
+    // Metrics with non-breaking spaces so units never orphan on 390px mobile (P6)
+    ui.metrics.innerHTML = `
+      <span class="nowrap-num">${b.stitches.toLocaleString('en-US')}${NBSP}sts</span>
+      <span class="nowrap-num">~${b.metersRounded}${NBSP}m</span>
+      <span class="nowrap-num">Base:${NBSP}<strong>${b.grams.toFixed(1)}${NBSP}g</strong></span>
+      <span class="nowrap-num">+10%:${NBSP}<strong>${b.safeNeedGrams.toFixed(1)}${NBSP}g</strong></span>
+    `;
+
+    // P8: NEVER overwrite input while user is actively editing it or has pending local edits
+    const hasPending = Object.prototype.hasOwnProperty.call(state.pendingOnHand, roleKey);
+    if (syncInputValue && !hasPending && document.activeElement !== ui.input) {
+      ui.input.value = String(b.onHandGrams);
     }
-    grid.appendChild(frag);
+
+    // Stash link state
+    if (ui.select.value !== (b.linkedEntryId || '')) {
+      ui.select.value = b.linkedEntryId || '';
+    }
+    ui.unlink.hidden = !b.linkedEntryId;
+
+    if (b.linkedEntryId && b.linkedEntrySummary) {
+      const badges = [];
+      const le = b.linkedEntrySummary;
+      if (b.weightUnverified || b.meterageFallback) {
+        badges.push(`<span class="link-badge link-badge-warn">${escapeHtml(le.id)} linked · Weight &amp; meterage unverified (${state.serverState.budget.defaultMetersPerGram}${NBSP}m/g fallback)</span>`);
+      } else {
+        badges.push(`<span class="link-badge link-badge-match">${escapeHtml(le.id)} · ${escapeHtml(le.brand)} ${escapeHtml(le.yarnLine)}</span>`);
+      }
+      if (b.gauge.status === 'match') {
+        badges.push(`<span class="link-badge link-badge-match">${escapeHtml(b.gauge.label)}</span>`);
+      } else if (b.gauge.status === 'mismatch') {
+        badges.push(`<span class="link-badge link-badge-mismatch">${escapeHtml(b.gauge.label)}</span>`);
+      }
+      ui.linkInfo.innerHTML = badges.join('');
+      ui.linkInfo.hidden = false;
+    } else {
+      ui.linkInfo.innerHTML = '';
+      ui.linkInfo.hidden = true;
+    }
+
+    // Coverage bar (0% at 0 g)
+    ui.covBar.style.width = `${b.coveragePct}%`;
+    ui.covBar.className = `coverage-fill cov-${b.status}`;
+    ui.covPct.textContent = `${b.coveragePct}%`;
   }
 
-  function renderPlanningPanel(data) {
-    const { stripes, cleanEnding, yarnBudget, session } = data;
+  function recomputeLocalRoleBudget(roleKey, onHandGrams) {
+    const b = state.serverState.budget.roles[roleKey];
+    const grams = b.gramsExact;
+    const safeNeed = b.safeNeedExact;
+    let status = 'short';
+    let deficitGrams = 0;
+    if (onHandGrams >= safeNeed) status = 'pass';
+    else if (onHandGrams >= grams) status = 'tight';
+    else {
+      status = 'short';
+      deficitGrams = grams - onHandGrams;
+    }
+    const coverageRatio = onHandGrams <= 0 ? 0 : Math.min(1, safeNeed > 0 ? onHandGrams / safeNeed : 1);
+    const coveragePct = Math.round(coverageRatio * 100);
+    return {
+      ...b,
+      onHandGrams,
+      status,
+      deficitGrams: Math.round(deficitGrams * 10) / 10,
+      coverageRatio,
+      coveragePct
+    };
+  }
 
-    // Presets
+  function renderPlanningView(syncGramInputs = true) {
+    const s = state.serverState;
+    if (!s) return;
+    const { currentStep, mainRows, stripeRows } = s.session;
+
+    dom.planningStepNote.textContent = `Active row stays at Step ${currentStep}`;
+
+    // Full finished garment preview (always all 233 steps!)
+    renderGarmentSvg(dom.planningGarmentSvg, state.steps, s.pattern, s.meta.totalSteps, true, state.showPlanningGuides);
+
+    // Presets & sliders
     for (const btn of dom.presetBtns) {
       const m = Number(btn.dataset.main);
       const st = Number(btn.dataset.stripe);
-      const isActive = m === stripes.mainRows && st === stripes.stripeRows;
-      btn.setAttribute('aria-pressed', String(isActive));
+      btn.classList.toggle('active', m === mainRows && st === stripeRows);
     }
+    dom.sliderMainRows.value = String(mainRows);
+    dom.outMainRows.textContent = String(mainRows);
+    dom.sliderStripeRows.value = String(stripeRows);
+    dom.outStripeRows.textContent = String(stripeRows);
 
-    // Sliders
-    dom.sliderMainRows.value = String(stripes.mainRows);
-    dom.sliderMainRows.setAttribute('aria-valuetext', pluralRow(stripes.mainRows));
-    dom.valMainRows.textContent = pluralRow(stripes.mainRows);
+    // Stripe summary & Clean-ending validator
+    dom.stripeCountsSummary.textContent = `Stripes — Yoke: ${s.meta.yokeStripes} · Body: ${s.meta.bodyStripes} · per Sleeve: ${s.meta.sleeveStripes}`;
+    const ce = s.meta.cleanEnding;
+    dom.cleanEndingBadges.innerHTML = `
+      <span class="ending-pill ${ce.bodyClean ? 'ending-pass' : 'ending-warn'}">
+        Body (${ce.bodyRounds}${NBSP}rnds): ${ce.bodyClean ? 'Ends on Main ✓' : 'Ends on Stripe ⚠'}
+      </span>
+      <span class="ending-pill ${ce.sleevesClean ? 'ending-pass' : 'ending-warn'}">
+        Sleeves (${ce.sleeveRounds}${NBSP}rnds): ${ce.sleevesClean ? 'Ends on Main ✓' : 'Ends on Stripe ⚠'}
+      </span>
+    `;
 
-    dom.sliderStripeRows.value = String(stripes.stripeRows);
-    dom.sliderStripeRows.setAttribute('aria-valuetext', pluralRow(stripes.stripeRows));
-    dom.valStripeRows.textContent = pluralRow(stripes.stripeRows);
+    // Budget header
+    dom.budgetCalibrationPill.textContent = `${s.budget.defaultMetersPerGram}${NBSP}m/g calibration`;
+    dom.budgetTotalSummary.textContent = `${s.budget.totalStitches.toLocaleString('en-US')}${NBSP}sts · ~${s.budget.totalGrams.toFixed(1)}${NBSP}g`;
 
-    // Stripe counts
-    dom.stripeCountsSummary.innerHTML =
-      `Contrast stripes: <strong>Yoke ${stripes.yokeStripes}</strong> · ` +
-      `<strong>Body ${stripes.bodyStripes}</strong> · ` +
-      `<strong>${stripes.sleeveStripes} per sleeve</strong>`;
-
-    // Clean-ending validator (no bogus ±2 advice)
-    dom.cleanEndingBody.className = `clean-ending-line ${cleanEnding.body.clean ? 'is-clean' : 'is-warn'}`;
-    dom.cleanEndingBody.textContent = `${cleanEnding.body.clean ? '✓' : '⚠'} ${cleanEnding.body.message}`;
-
-    dom.cleanEndingSleeves.className = `clean-ending-line ${cleanEnding.sleeves.clean ? 'is-clean' : 'is-warn'}`;
-    dom.cleanEndingSleeves.textContent = `${cleanEnding.sleeves.clean ? '✓' : '⚠'} ${cleanEnding.sleeves.message}`;
-
-    // Yarn Budget header & calibration disclosure
-    dom.budgetTotalPill.innerHTML =
-      `${formatInt(yarnBudget.totalStitches)} sts · <span class="nowrap">~${yarnBudget.totalGramsDisplay}&nbsp;g</span>`;
-
-    // Update each of the 3 static color cards IN PLACE (never recreating <input> or dropping focus!)
+    // Update 3 role cards in place
     for (const roleKey of ['main', 'stripe', 'trim']) {
-      const r = yarnBudget.roles[roleKey];
-      const els = dom.roleDom[roleKey];
-
-      els.status.className = `status-pill status-${r.status}`;
-      if (r.status === 'short') {
-        els.status.innerHTML = `Short <span class="nowrap">${r.deficitDisplay}&nbsp;g</span>`;
-      } else {
-        els.status.textContent = r.statusLabel;
-      }
-
-      // P6: Non-breaking numeric+unit spans so "g" and "m" never orphan onto a new line on 390px mobile
-      els.stats.innerHTML =
-        `${formatInt(r.stitches)} sts · ` +
-        `<span class="nowrap">${r.metersRounded}&nbsp;m</span> · ` +
-        `<span class="nowrap">${r.gramsDisplay}&nbsp;g</span> base · ` +
-        `<span class="nowrap">${r.safeNeedDisplay}&nbsp;g</span> (+10%)`;
-
-      // NEVER overwrite the focused input value while the user is typing!
-      if (document.activeElement !== els.input) {
-        els.input.value = String(session.onHand[roleKey]);
-      }
-
-      els.covText.textContent = `${r.coveragePercent}%`;
-      els.covTrack.setAttribute('aria-valuenow', String(r.barPercent));
-      els.covFill.style.width = `${r.barPercent}%`;
-      els.covFill.className = `coverage-fill fill-${r.status}`;
+      updateBudgetRoleCardInPlace(roleKey, s.budget.roles[roleKey], syncGramInputs);
     }
   }
 
-  function renderAll() {
-    const data = appState.data;
-    if (!data) return;
-    const { session, activeStep, totalSteps, progressPercent, sections, abbreviations } = data;
-    const isPlanning = session.mode === 'planning';
-    const isLocked = session.locked;
+  // =========================================================================
+  // STASH & BACKUP MODE RENDERING
+  // =========================================================================
+  function populateReferenceSelects() {
+    if (!state.stashInventory) return;
+    const refs = state.stashInventory.referenceCatalog;
+    const frag = document.createDocumentFragment();
+    const noneOpt = document.createElement('option');
+    noneOpt.value = '';
+    noneOpt.textContent = 'None (keep manual / unlabeled)';
+    frag.appendChild(noneOpt);
+    for (const r of refs) {
+      const opt = document.createElement('option');
+      opt.value = r.catalogId;
+      opt.textContent = `${r.displayName} (${r.metersPerGram.toFixed(2)} m/g · ${r.gaugeLabel})`;
+      frag.appendChild(opt);
+    }
+    dom.addReference.innerHTML = '';
+    dom.addReference.appendChild(frag);
+  }
 
-    // Persistence notice
-    if (!session.persistenceAvailable && session.persistenceNotice) {
-      dom.persistenceNotice.textContent = session.persistenceNotice;
-      dom.persistenceNotice.hidden = false;
+  function renderStashView() {
+    if (!state.stashInventory) return;
+    const { summary, entries, referenceCatalog } = state.stashInventory;
+
+    dom.statEntries.textContent = String(summary.totalEntries);
+    dom.statSkeins.textContent = String(summary.totalSkeins);
+    dom.statConfirmed.textContent = String(summary.confirmed);
+    dom.statPartial.textContent = String(summary.partial);
+    dom.statObscured.textContent = String(summary.obscured);
+    dom.statUnlabeled.textContent = String(summary.unlabeled);
+
+    for (const pill of dom.filterPills) {
+      const active = pill.dataset.filter === state.stashFilter;
+      pill.classList.toggle('active', active);
+      pill.setAttribute('aria-pressed', String(active));
+    }
+
+    const q = state.stashSearch.trim().toLowerCase();
+    const filtered = entries.filter(e => {
+      if (state.stashFilter !== 'all' && e.confidence !== state.stashFilter) return false;
+      if (state.stashGaugeOnly && !e.gaugeMatch3mm) return false;
+      if (q) {
+        const hay = `${e.id} ${e.brand} ${e.yarnLine} ${e.color} ${e.textureWeight} ${e.location} ${e.notes} ${e.fiberContent}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    dom.stashVisibleCount.textContent = `Showing ${filtered.length} of ${entries.length}`;
+
+    const frag = document.createDocumentFragment();
+    for (const e of filtered) {
+      const card = document.createElement('article');
+      card.className = 'stash-card';
+      card.dataset.entryId = e.id;
+
+      const isEditing = state.editingEntryId === e.id;
+      const mpgText = typeof e.metersPerGram === 'number' ? `${e.metersPerGram.toFixed(2)}${NBSP}m/g` : 'Unknown';
+      const gaugeText = e.gaugeLabel ? `${e.gaugeLabel}${e.needleLabel ? ` (${e.needleLabel})` : ''}` : 'Unknown';
+      const weightText = e.knownGrams !== null ? `${e.knownGrams}${NBSP}g weighed` : e.weightLengthLabel;
+      const gaugeChip = e.gaugeMatch3mm
+        ? `<span class="link-badge link-badge-match">Matches 28${NBSP}sts / 3.0${NBSP}mm</span>`
+        : '';
+
+      card.innerHTML = `
+        <div class="stash-card-top">
+          <div class="stash-id-cluster">
+            <span class="stash-id">${escapeHtml(e.id)}</span>
+            <span class="conf-badge conf-${escapeHtml(e.confidence)}">${escapeHtml(e.confidence)}</span>
+            <span class="stash-brand-title">${escapeHtml(e.brand)} — ${escapeHtml(e.yarnLine)}</span>
+            ${gaugeChip}
+          </div>
+          <button type="button" class="btn-secondary btn-edit-entry" data-entry-id="${escapeHtml(e.id)}">
+            ${isEditing ? 'Close' : 'Edit / Identify'}
+          </button>
+        </div>
+        <div class="stash-meta-grid">
+          <span><strong>Color:</strong> ${escapeHtml(e.color)}</span>
+          <span><strong>Texture:</strong> ${escapeHtml(e.textureWeight)}</span>
+          <span><strong>Qty:</strong> ${escapeHtml(e.quantity)}</span>
+          <span><strong>Weight:</strong> ${escapeHtml(weightText)}</span>
+          <span><strong>Meterage:</strong> ${escapeHtml(mpgText)}</span>
+          <span><strong>Gauge:</strong> ${escapeHtml(gaugeText)}</span>
+          <span><strong>Location:</strong> ${escapeHtml(e.location)}</span>
+        </div>
+        ${e.notes ? `<p class="stash-notes">${escapeHtml(e.notes)}</p>` : ''}
+      `;
+
+      const editBtn = card.querySelector('.btn-edit-entry');
+      editBtn.addEventListener('click', () => {
+        state.editingEntryId = isEditing ? null : e.id;
+        renderStashView();
+      });
+
+      if (isEditing) {
+        const form = document.createElement('form');
+        form.className = 'stash-edit-panel';
+        form.noValidate = true;
+
+        const refOptions = [
+          `<option value="">Keep current / manual</option>`,
+          ...referenceCatalog.map(r =>
+            `<option value="${escapeHtml(r.catalogId)}" ${e.referenceCatalogId === r.catalogId ? 'selected' : ''}>${escapeHtml(r.displayName)} (${r.metersPerGram.toFixed(2)} m/g · ${escapeHtml(r.gaugeLabel)})</option>`
+          )
+        ].join('');
+
+        form.innerHTML = `
+          <div class="stash-edit-grid">
+            <label class="form-field">
+              <span>Identify via Verified Nordic Yarn</span>
+              <select name="referenceId" aria-label="Verified Nordic yarn for ${escapeHtml(e.id)}">${refOptions}</select>
+            </label>
+            <label class="form-field">
+              <span>Identification confidence</span>
+              <select name="confidence" aria-label="Confidence for ${escapeHtml(e.id)}">
+                <option value="confirmed" ${e.confidence === 'confirmed' ? 'selected' : ''}>Confirmed</option>
+                <option value="partial" ${e.confidence === 'partial' ? 'selected' : ''}>Partial</option>
+                <option value="obscured" ${e.confidence === 'obscured' ? 'selected' : ''}>Obscured</option>
+                <option value="unlabeled" ${e.confidence === 'unlabeled' ? 'selected' : ''}>Unlabeled</option>
+              </select>
+            </label>
+            <label class="form-field">
+              <span>Weighed grams</span>
+              <input type="number" step="0.1" name="knownGrams" value="${e.knownGrams !== null ? escapeHtml(e.knownGrams) : ''}" placeholder="e.g. 50" aria-label="Weighed grams for ${escapeHtml(e.id)}">
+            </label>
+            <label class="form-field">
+              <span>Estimated skeins</span>
+              <input type="number" step="0.5" name="quantity" value="${escapeHtml(e.quantity)}" aria-label="Estimated skeins for ${escapeHtml(e.id)}">
+            </label>
+            <label class="form-field">
+              <span>Storage location</span>
+              <input type="text" name="location" value="${escapeHtml(e.location)}" aria-label="Storage location for ${escapeHtml(e.id)}">
+            </label>
+            <label class="form-field">
+              <span>Notes</span>
+              <input type="text" name="notes" value="${escapeHtml(e.notes)}" aria-label="Notes for ${escapeHtml(e.id)}">
+            </label>
+          </div>
+          <div class="form-feedback err edit-feedback" role="alert" hidden></div>
+          <div class="stash-edit-actions">
+            <button type="submit" class="btn-primary">Save yarn</button>
+            <button type="button" class="btn-secondary btn-cancel-edit">Cancel</button>
+          </div>
+        `;
+
+        form.querySelector('.btn-cancel-edit').addEventListener('click', () => {
+          state.editingEntryId = null;
+          renderStashView();
+        });
+
+        form.addEventListener('submit', async ev => {
+          ev.preventDefault();
+          const fb = form.querySelector('.edit-feedback');
+          fb.hidden = true;
+          const fd = new FormData(form);
+          const payload = {
+            id: e.id,
+            confidence: fd.get('confidence'),
+            referenceId: fd.get('referenceId') || undefined,
+            quantity: fd.get('quantity'),
+            knownGrams: fd.get('knownGrams') === '' ? null : fd.get('knownGrams'),
+            location: fd.get('location'),
+            notes: fd.get('notes')
+          };
+          try {
+            const res = await api('POST', '/api/stash-inventory/update', payload);
+            state.serverState = res.state;
+            state.stashInventory = res.stashInventory;
+            state.editingEntryId = null;
+            populateRoleLinkSelectors();
+            renderAll();
+            announce(res.message);
+          } catch (err) {
+            fb.textContent = err.message;
+            fb.hidden = false;
+          }
+        });
+
+        card.appendChild(form);
+      }
+
+      frag.appendChild(card);
+    }
+
+    dom.stashList.innerHTML = '';
+    if (filtered.length === 0) {
+      dom.stashList.innerHTML = '<div class="card compact-card">No stash entries match your filter.</div>';
     } else {
-      dom.persistenceNotice.hidden = true;
+      dom.stashList.appendChild(frag);
     }
-
-    // Header Mode Switch
-    dom.btnModeActive.classList.toggle('is-selected', !isPlanning);
-    dom.btnModeActive.setAttribute('aria-checked', String(!isPlanning));
-    dom.btnModePlanning.classList.toggle('is-selected', isPlanning);
-    dom.btnModePlanning.setAttribute('aria-checked', String(isPlanning));
-
-    // P1: Hide Active Knitting touch-lock toggle while in Planning Mode!
-    dom.btnLockToggle.hidden = isPlanning;
-    dom.btnLockToggle.setAttribute('aria-checked', String(isLocked));
-    dom.btnLockToggle.classList.toggle('is-locked', isLocked);
-    dom.btnLockToggle.classList.toggle('is-unlocked', !isLocked);
-    dom.btnLockToggle.querySelector('.lock-icon').textContent = isLocked ? '🔒' : '🔓';
-    dom.lockLabel.textContent = isLocked ? 'Locked' : 'Unlocked';
-
-    // Strict hidden toggle for mode panels
-    dom.activePanel.hidden = isPlanning;
-    dom.planningPanel.hidden = !isPlanning;
-
-    // Caption above garment view
-    dom.vizCaption.textContent = isPlanning
-      ? `Full finished garment preview (${session.mainRows}/${session.stripeRows}) · Saved active step stays at Step ${session.currentStep} / ${totalSteps}`
-      : `Progress: Step ${session.currentStep} / ${totalSteps} (${progressPercent}%) · ${activeStep.sectionTitle}`;
-
-    // Active Knitting Inspector
-    dom.stepNumber.textContent = String(session.currentStep);
-    dom.stepProgressPct.textContent = `${progressPercent}%`;
-    dom.stepModePill.textContent = activeStep.mode;
-    dom.btnPrev.disabled = session.currentStep <= 1;
-    dom.btnNext.disabled = session.currentStep >= totalSteps;
-
-    dom.inspectorSectionTitle.textContent = activeStep.sectionTitle;
-    dom.badgeColorChange.hidden = !activeStep.colorChange;
-    dom.badgeNeedleChange.hidden = !activeStep.needleChange;
-    if (activeStep.needleChange) {
-      dom.badgeNeedleText.textContent = activeStep.needleSize;
-    }
-
-    dom.chipColorSwatch.className = `swatch swatch-${activeStep.role}`;
-    dom.chipColorText.textContent = activeStep.stripePosText;
-    dom.chipNeedle.textContent = activeStep.needle;
-    dom.instructionEn.textContent = activeStep.instruction;
-    dom.instructionSe.textContent = `SE: ${activeStep.swedish}`;
-
-    renderBreakdown(activeStep);
-    renderAbbreviations(abbreviations);
-
-    // Timeline controls & lock state
-    dom.stepScrubber.value = String(session.currentStep);
-    dom.stepScrubber.setAttribute('aria-valuetext', `Step ${session.currentStep} of ${totalSteps}`);
-    dom.stepScrubber.disabled = isLocked;
-    dom.btnPlay.disabled = isLocked;
-    dom.btnReset.disabled = isLocked;
-    dom.btnFinish.disabled = isLocked;
-    dom.lockStatusHint.textContent = isLocked
-      ? 'Touch lock active — single-step − / + stays ready. Unlock to scrub, play, or jump.'
-      : 'Unlocked — scrubber, playback, Reset/Finish, and Row-by-Row Log jumps are active.';
-
-    if (isLocked && appState.isPlaying) {
-      stopPlayback();
-    }
-    if (isLocked && appState.pendingConfirm) {
-      appState.pendingConfirm = null;
-    }
-
-    renderGuardBanners();
-    buildSectionJumpButtons(sections);
-    syncLogState();
-    renderPlanningPanel(data);
-    renderGarmentSvg();
   }
 
-  // Action Handlers
-  async function handleModeSwitch(targetMode) {
-    if (!appState.data || appState.data.session.mode === targetMode) return;
-    stopPlayback();
-    appState.pendingConfirm = null;
-    const { data } = await apiPost('/api/mode', { mode: targetMode });
-    if (data && data.state) {
-      appState.data = data.state;
-      await ensureStepsLoaded(data.state.session.mainRows, data.state.session.stripeRows);
+  function renderAll(options = {}) {
+    const syncGramInputs = options.syncGramInputs !== false;
+    renderHeaderAndModes();
+    renderActiveView();
+    renderPlanningView(syncGramInputs);
+    renderStashView();
+  }
+
+  // =========================================================================
+  // INTERACTIONS & COMMAND HANDLERS
+  // =========================================================================
+  async function handleSwitchMode(mode) {
+    if (state.isPlaying) stopPlayback();
+    state.confirmBanner = null;
+    try {
+      const res = await api('POST', '/api/mode', { mode });
+      state.serverState = res.state;
       renderAll();
-      announce(targetMode === 'planning' ? 'Switched to Planning Mode.' : 'Switched to Active Knitting Mode.');
+      announce(res.message);
+    } catch (err) {
+      announce(err.message);
     }
   }
 
-  async function handleLockToggle() {
-    if (!appState.data) return;
-    const nextLocked = !appState.data.session.locked;
+  async function handleToggleLock() {
+    const nextLocked = !state.serverState.session.locked;
     if (nextLocked) {
-      stopPlayback();
-      appState.pendingConfirm = null;
+      state.confirmBanner = null;
+      if (state.isPlaying) stopPlayback();
     }
-    const { data } = await apiPost('/api/lock', { locked: nextLocked });
-    if (data && data.state) {
-      appState.data = data.state;
+    try {
+      const res = await api('POST', '/api/lock', { locked: nextLocked });
+      state.serverState = res.state;
       renderAll();
-      announce(nextLocked ? 'Touch lock enabled.' : 'Touch lock disabled.');
+      announce(res.message);
+    } catch (err) {
+      announce(err.message);
     }
   }
 
   async function handleStep(delta) {
-    if (!appState.data) return;
-    appState.pendingConfirm = null;
-    const { data } = await apiPost('/api/step', { delta });
-    if (data && data.state) {
-      appState.data = data.state;
+    // P3: single step auto-clears any confirm or undo banner
+    state.confirmBanner = null;
+    try {
+      const res = await api('POST', '/api/step', { delta });
+      state.serverState = res.state;
       renderAll();
-      if (appState.activeTab === 'log') {
-        scrollLogRowIntoView(data.state.session.currentStep);
-      }
-      announce(`Step ${data.state.session.currentStep} of ${data.state.totalSteps}: ${data.state.activeStep.sectionTitle}`);
+      updateRowLogState(true);
+      announce(res.message);
+    } catch (err) {
+      announce(err.message);
     }
   }
 
   async function handleSectionJump(targetStep, label) {
-    if (!appState.data || appState.data.session.locked) return;
-    stopPlayback();
-    appState.pendingConfirm = null;
-    // SPEC-GAP-01: Unlocked section quick-jumps (including Neck) jump immediately with Undo
-    const { data } = await apiPost('/api/jump', {
-      step: targetStep,
-      confirmed: true,
-      source: 'section',
-    });
-    if (data && data.state) {
-      appState.data = data.state;
+    if (state.serverState.session.locked) return;
+    state.confirmBanner = null;
+    try {
+      const res = await api('POST', '/api/jump', { step: targetStep, confirmed: true, source: 'section' });
+      state.serverState = res.state;
       renderAll();
-      if (appState.activeTab === 'log') {
-        scrollLogRowIntoView(data.state.session.currentStep);
-      }
-      announce(`Jumped to ${label} (Step ${data.state.session.currentStep} of 233).`);
+      updateRowLogState(true);
+      announce(`Jumped to ${label} (${res.message})`);
+    } catch (err) {
+      announce(err.message);
+    }
+  }
+
+  async function handleRowLogJump(targetStep) {
+    if (state.serverState.session.locked) return;
+    state.confirmBanner = null;
+    try {
+      const res = await api('POST', '/api/jump', { step: targetStep, confirmed: true, source: 'log' });
+      state.serverState = res.state;
+      renderAll();
+      updateRowLogState(true);
+      announce(res.message);
+    } catch (err) {
+      announce(err.message);
     }
   }
 
   async function handleScrubberJump(targetStep) {
-    if (!appState.data || appState.data.session.locked) return;
-    stopPlayback();
-    appState.pendingConfirm = null;
-    const { data } = await apiPost('/api/jump', {
-      step: targetStep,
-      confirmed: true,
-      source: 'scrubber',
-    });
-    if (data && data.state) {
-      appState.data = data.state;
+    if (state.serverState.session.locked) return;
+    state.confirmBanner = null;
+    try {
+      const res = await api('POST', '/api/jump', { step: targetStep, confirmed: true, source: 'scrubber' });
+      state.serverState = res.state;
       renderAll();
-      if (appState.activeTab === 'log') {
-        scrollLogRowIntoView(data.state.session.currentStep);
-      }
+      announce(res.message);
+    } catch (err) {
+      announce(err.message);
     }
   }
 
-  async function handleConfirmDestructive() {
-    if (!appState.pendingConfirm) return;
-    const { targetStep } = appState.pendingConfirm;
-    appState.pendingConfirm = null;
-    stopPlayback();
-    const { data } = await apiPost('/api/jump', {
-      step: targetStep,
-      confirmed: true,
-      source: 'destructive',
-    });
-    if (data && data.state) {
-      appState.data = data.state;
+  function requestDestructiveJump(action, targetStep) {
+    if (state.serverState.session.locked) return;
+    if (state.isPlaying) stopPlayback();
+    // P3: opening confirm replaces any visible Undo banner so they never stack
+    state.confirmBanner = { action, targetStep };
+    renderActionBanner();
+  }
+
+  async function executeConfirmedDestructiveJump() {
+    if (!state.confirmBanner) return;
+    const { action, targetStep } = state.confirmBanner;
+    state.confirmBanner = null;
+    try {
+      const res = await api('POST', '/api/jump', { step: targetStep, confirmed: true, source: action });
+      state.serverState = res.state;
       renderAll();
-      if (appState.activeTab === 'log') {
-        scrollLogRowIntoView(data.state.session.currentStep);
-      }
-      announce(`Jumped to Step ${data.state.session.currentStep} of 233. Undo is available.`);
+      updateRowLogState(true);
+      announce(res.message);
+    } catch (err) {
+      renderActionBanner();
+      announce(err.message);
     }
   }
 
-  async function handleUndo() {
-    const { data } = await apiPost('/api/undo', {});
-    if (data && data.state) {
-      appState.data = data.state;
+  async function handleUndoJump() {
+    state.confirmBanner = null;
+    try {
+      const res = await api('POST', '/api/undo', {});
+      state.serverState = res.state;
       renderAll();
-      if (appState.activeTab === 'log') {
-        scrollLogRowIntoView(data.state.session.currentStep);
-      }
-      announce(`Restored Step ${data.state.session.currentStep} of 233.`);
+      updateRowLogState(true);
+      announce(res.message);
+    } catch (err) {
+      announce(err.message);
     }
   }
 
   async function handleDismissUndo() {
-    const { data } = await apiPost('/api/undo', { dismiss: true });
-    if (data && data.state) {
-      appState.data = data.state;
-      renderGuardBanners();
-      announce('Undo dismissed.');
+    try {
+      const res = await api('POST', '/api/undo/dismiss', {});
+      state.serverState = res.state;
+      renderActionBanner();
+    } catch (err) {
+      announce(err.message);
     }
   }
 
-  function handlePlayToggle() {
-    if (!appState.data || appState.data.session.locked) return;
-    if (appState.isPlaying) {
+  function stopPlayback() {
+    state.isPlaying = false;
+    if (state.playTimer) {
+      clearInterval(state.playTimer);
+      state.playTimer = null;
+    }
+    if (dom.btnPlayPause) dom.btnPlayPause.textContent = '▶ Play';
+  }
+
+  function handlePlayPause() {
+    const s = state.serverState;
+    if (!s || s.session.locked) return;
+    if (state.isPlaying) {
       stopPlayback();
-      announce('Playback paused.');
       return;
     }
-    const cur = appState.data.session.currentStep;
-    const total = appState.data.totalSteps;
-    // @item-01-009: At step 233, Play must NOT silently overwrite progress back to step 1!
-    if (cur >= total) {
+    // @item-01-009: at Step 233, playback must NOT silently overwrite back to Step 1
+    if (s.session.currentStep >= s.meta.totalSteps) {
       stopPlayback();
-      announce('Already at final Step 233. Use Reset if you want to return to Step 1.');
+      announce('Already at Step 233 (finished). Playback paused.');
       return;
     }
-
-    appState.isPlaying = true;
-    dom.playBtnLabel.textContent = 'Pause';
-    dom.btnPlay.setAttribute('aria-label', 'Pause row animation');
-    announce('Playback started.');
-
-    let inFlight = false;
-    appState.playTimer = setInterval(async () => {
-      if (inFlight || !appState.isPlaying || !appState.data) return;
-      if (appState.data.session.currentStep >= appState.data.totalSteps || appState.data.session.locked) {
+    state.isPlaying = true;
+    dom.btnPlayPause.textContent = '⏸ Pause';
+    state.playTimer = setInterval(async () => {
+      if (!state.isPlaying || state.serverState.session.locked) {
         stopPlayback();
-        announce('Playback reached final Step 233 and paused.');
         return;
       }
-      inFlight = true;
-      try {
-        const { data } = await apiPost('/api/step', { delta: 1 });
-        if (data && data.state) {
-          appState.data = data.state;
-          renderAll();
-          if (data.state.session.currentStep >= data.state.totalSteps) {
-            stopPlayback();
-            announce('Playback reached final Step 233 and paused.');
-          }
-        }
-      } finally {
-        inFlight = false;
+      if (state.serverState.session.currentStep >= state.serverState.meta.totalSteps) {
+        stopPlayback();
+        announce('Reached Step 233. Playback paused.');
+        return;
       }
-    }, 220);
+      await handleStep(1);
+      if (state.serverState.session.currentStep >= state.serverState.meta.totalSteps) {
+        stopPlayback();
+      }
+    }, 350);
   }
 
-  async function handleStripeChange(mainRows, stripeRows) {
-    const { data } = await apiPost('/api/stripes', { mainRows, stripeRows });
-    if (data && data.state) {
-      appState.data = data.state;
-      await ensureStepsLoaded(data.state.session.mainRows, data.state.session.stripeRows);
-      renderAll();
-      announce(`Stripe rhythm updated to ${mainRows} Main and ${stripeRows} Stripe.`);
+  async function handleSetStripeRhythm(mainRows, stripeRows) {
+    try {
+      const res = await api('POST', '/api/stripes', { mainRows, stripeRows });
+      state.serverState = res.state;
+      const stepsRes = await api('GET', '/api/steps');
+      state.steps = stepsRes.steps;
+      buildRowLogDom();
+      renderAll({ syncGramInputs: false });
+      announce(res.message);
+    } catch (err) {
+      announce(err.message);
     }
   }
 
-  async function handleStashInput(roleKey, rawStr) {
-    const trimmed = String(rawStr).trim();
-    if (trimmed === '') return;
-    const val = Number(trimmed);
+  // P8: Bulletproof per-role dirty-tracking + serialized partial-patch flush
+  function handleGramInput(roleKey) {
+    const input = dom.roles[roleKey].input;
+    const raw = input.value.trim();
+    dom.budgetErrorBanner.hidden = true;
+
+    if (raw === '') return; // Allow user to clear while typing next digit
+    const val = Number(raw);
     if (!Number.isFinite(val) || val < 0) {
-      dom.stashValidationError.textContent = 'On-hand grams cannot be negative.';
-      dom.stashValidationError.hidden = false;
+      dom.budgetErrorBanner.textContent = 'On-hand grams cannot be negative.';
+      dom.budgetErrorBanner.hidden = false;
       return;
     }
-    dom.stashValidationError.hidden = true;
-    const reqSeq = ++appState.stashReqSeq;
-    const { status, data } = await apiPost('/api/stash', { [roleKey]: val });
-    if (reqSeq !== appState.stashReqSeq) return;
-    if (status === 200 && data && data.state) {
-      appState.data = data.state;
-      renderPlanningPanel(data.state);
-    } else if (data && data.error) {
-      dom.stashValidationError.textContent = data.error;
-      dom.stashValidationError.hidden = false;
+
+    state.roleEditSeq[roleKey] += 1;
+    state.pendingOnHand[roleKey] = val;
+
+    // Immediate local UI update in place (never recreates input or steals focus)
+    if (state.serverState) {
+      state.serverState.session.onHand[roleKey] = val;
+      const updatedRole = recomputeLocalRoleBudget(roleKey, val);
+      state.serverState.budget.roles[roleKey] = updatedRole;
+      updateBudgetRoleCardInPlace(roleKey, updatedRole, false);
+    }
+
+    // Schedule immediate microtask flush (coalesces same-tick edits, serializes across ticks, never drops earlier roles)
+    queueMicrotask(() => flushOnHandQueue());
+  }
+
+  async function flushOnHandQueue() {
+    if (state.onHandInFlight) {
+      state.onHandNeedsFlush = true;
+      return;
+    }
+    const keys = Object.keys(state.pendingOnHand);
+    if (keys.length === 0) return;
+
+    const batch = {};
+    const sentSeq = {};
+    for (const k of keys) {
+      batch[k] = state.pendingOnHand[k];
+      sentSeq[k] = state.roleEditSeq[k];
+      delete state.pendingOnHand[k];
+    }
+
+    state.onHandInFlight = true;
+    state.onHandNeedsFlush = false;
+
+    try {
+      const res = await api('POST', '/api/stash', batch);
+      const returned = res.state;
+      // Merge server response ONLY for roles that have NOT been edited again while this request was in flight!
+      for (const roleKey of ['main', 'stripe', 'trim']) {
+        const wasEditedSinceSend =
+          Object.prototype.hasOwnProperty.call(state.pendingOnHand, roleKey) ||
+          (sentSeq[roleKey] !== undefined && state.roleEditSeq[roleKey] !== sentSeq[roleKey]) ||
+          (sentSeq[roleKey] === undefined && state.roleEditSeq[roleKey] > 0 && state.serverState && state.serverState.session.onHand[roleKey] !== returned.session.onHand[roleKey]);
+
+        if (wasEditedSinceSend && state.serverState) {
+          // Keep our newer local value for this role
+          returned.session.onHand[roleKey] = state.serverState.session.onHand[roleKey];
+          returned.budget.roles[roleKey] = recomputeLocalRoleBudget(roleKey, returned.session.onHand[roleKey]);
+        }
+      }
+      state.serverState = returned;
+      for (const roleKey of ['main', 'stripe', 'trim']) {
+        updateBudgetRoleCardInPlace(roleKey, state.serverState.budget.roles[roleKey], false);
+      }
+    } catch (err) {
+      dom.budgetErrorBanner.textContent = err.message;
+      dom.budgetErrorBanner.hidden = false;
+    } finally {
+      state.onHandInFlight = false;
+      if (state.onHandNeedsFlush || Object.keys(state.pendingOnHand).length > 0) {
+        flushOnHandQueue();
+      }
     }
   }
 
-  function bindEvents() {
-    dom.btnModeActive.addEventListener('click', () => handleModeSwitch('active'));
-    dom.btnModePlanning.addEventListener('click', () => handleModeSwitch('planning'));
-    dom.btnLockToggle.addEventListener('click', handleLockToggle);
+  async function handleRoleLinkChange(roleKey, entryId) {
+    dom.budgetErrorBanner.hidden = true;
+    try {
+      const res = await api('POST', '/api/role-link', { role: roleKey, entryId: entryId || null });
+      // Clear any stale local edit for this role when explicitly linking a verified yarn
+      delete state.pendingOnHand[roleKey];
+      state.serverState = res.state;
+      renderPlanningView(true);
+      announce(res.message);
+    } catch (err) {
+      dom.budgetErrorBanner.textContent = err.message;
+      dom.budgetErrorBanner.hidden = false;
+    }
+  }
 
-    dom.tabCanvas.addEventListener('click', () => setActiveTab('canvas'));
-    dom.tabLog.addEventListener('click', () => setActiveTab('log'));
-    dom.toggleGuides.addEventListener('change', () => {
-      appState.showGuides = dom.toggleGuides.checked;
-      renderGarmentSvg();
+  async function handleAddYarnSubmit(ev) {
+    ev.preventDefault();
+    dom.addYarnFeedback.hidden = true;
+    const payload = {
+      color: dom.addColor.value,
+      textureWeight: dom.addTexture.value,
+      location: dom.addLocation.value,
+      quantity: dom.addQuantity.value,
+      knownGrams: dom.addKnownGrams.value === '' ? null : dom.addKnownGrams.value,
+      confidence: dom.addConfidence.value,
+      referenceId: dom.addReference.value || undefined,
+      notes: dom.addNotes.value
+    };
+    try {
+      const res = await api('POST', '/api/stash-inventory', payload);
+      state.serverState = res.state;
+      state.stashInventory = res.stashInventory;
+      dom.addYarnForm.reset();
+      dom.addQuantity.value = '1';
+      populateRoleLinkSelectors();
+      renderAll();
+      dom.addYarnFeedback.className = 'form-feedback ok';
+      dom.addYarnFeedback.textContent = res.message;
+      dom.addYarnFeedback.hidden = false;
+      announce(res.message);
+    } catch (err) {
+      dom.addYarnFeedback.className = 'form-feedback err';
+      dom.addYarnFeedback.textContent = err.message;
+      dom.addYarnFeedback.hidden = false;
+    }
+  }
+
+  async function handleExportBackup() {
+    dom.backupFeedback.hidden = true;
+    try {
+      const snapshot = await api('GET', '/api/snapshot');
+      const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'neuloa-workspace-snapshot.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      dom.backupFeedback.className = 'form-feedback ok';
+      dom.backupFeedback.textContent = `Exported backup (${snapshot.stashEntries.length} stash entries, Step ${snapshot.session.currentStep} / 233).`;
+      dom.backupFeedback.hidden = false;
+      announce('Workspace backup exported.');
+    } catch (err) {
+      dom.backupFeedback.className = 'form-feedback err';
+      dom.backupFeedback.textContent = err.message;
+      dom.backupFeedback.hidden = false;
+    }
+  }
+
+  async function handleImportBackup(ev) {
+    const file = ev.target.files && ev.target.files[0];
+    if (!file) return;
+    dom.backupFeedback.hidden = true;
+    try {
+      const text = await file.text();
+      const res = await api('POST', '/api/snapshot/import', text);
+      state.serverState = res.state;
+      state.stashInventory = res.stashInventory;
+      state.pendingOnHand = {};
+      state.confirmBanner = null;
+      const stepsRes = await api('GET', '/api/steps');
+      state.steps = stepsRes.steps;
+      buildRowLogDom();
+      populateRoleLinkSelectors();
+      renderAll(true);
+      dom.backupFeedback.className = 'form-feedback ok';
+      dom.backupFeedback.textContent = res.message;
+      dom.backupFeedback.hidden = false;
+      announce(res.message);
+    } catch (err) {
+      dom.backupFeedback.className = 'form-feedback err';
+      dom.backupFeedback.textContent = err.message || 'Invalid or corrupted backup file. Existing workspace was not changed.';
+      dom.backupFeedback.hidden = false;
+      announce(dom.backupFeedback.textContent);
+    } finally {
+      dom.inputImportBackup.value = '';
+    }
+  }
+
+  // =========================================================================
+  // EVENT WIRING & BOOTSTRAP
+  // =========================================================================
+  function wireEvents() {
+    for (const btn of dom.modeBtns) {
+      btn.addEventListener('click', () => handleSwitchMode(btn.dataset.mode));
+    }
+
+    dom.btnLockToggle.addEventListener('click', () => handleToggleLock());
+
+    dom.tabFlatFront.addEventListener('click', () => {
+      state.activeTab = 'canvas';
+      renderActiveView();
+    });
+    dom.tabRowLog.addEventListener('click', () => {
+      state.activeTab = 'log';
+      renderActiveView();
+      updateRowLogState(true);
     });
 
-    dom.btnPrev.addEventListener('click', () => handleStep(-1));
-    dom.btnNext.addEventListener('click', () => handleStep(1));
-
-    dom.stepScrubber.addEventListener('input', () => {
-      const val = Number(dom.stepScrubber.value);
-      dom.stepScrubber.setAttribute('aria-valuetext', `Step ${val} of 233`);
+    dom.activeGuidesCheckbox.addEventListener('change', () => {
+      state.showActiveGuides = dom.activeGuidesCheckbox.checked;
+      renderActiveView();
     });
-    dom.stepScrubber.addEventListener('change', () => {
-      handleScrubberJump(Number(dom.stepScrubber.value));
+    dom.planningGuidesCheckbox.addEventListener('change', () => {
+      state.showPlanningGuides = dom.planningGuidesCheckbox.checked;
+      renderPlanningView(false);
     });
 
-    dom.btnPlay.addEventListener('click', handlePlayToggle);
-    dom.btnReset.addEventListener('click', () => {
-      if (!appState.data || appState.data.session.locked) return;
-      openConfirm(1, `Reset progress from Step ${appState.data.session.currentStep} back to Step 1?`);
+    dom.btnStepPrev.addEventListener('click', () => handleStep(-1));
+    dom.btnStepNext.addEventListener('click', () => handleStep(1));
+
+    dom.rowScrubber.addEventListener('input', () => {
+      dom.scrubberReadout.textContent = `${dom.rowScrubber.value} / ${state.serverState.meta.totalSteps}`;
     });
-    dom.btnFinish.addEventListener('click', () => {
-      if (!appState.data || appState.data.session.locked) return;
-      openConfirm(233, `Jump from Step ${appState.data.session.currentStep} to Finish (Step 233)?`);
+    dom.rowScrubber.addEventListener('change', () => {
+      handleScrubberJump(Number(dom.rowScrubber.value));
     });
-    dom.btnConfirmYes.addEventListener('click', handleConfirmDestructive);
-    dom.btnConfirmCancel.addEventListener('click', closeConfirm);
-    dom.btnUndo.addEventListener('click', handleUndo);
-    dom.btnDismissUndo.addEventListener('click', handleDismissUndo);
+
+    dom.btnPlayPause.addEventListener('click', () => handlePlayPause());
+    dom.btnReset.addEventListener('click', () => requestDestructiveJump('reset', 1));
+    dom.btnFinish.addEventListener('click', () => requestDestructiveJump('finish', 233));
 
     for (const btn of dom.presetBtns) {
       btn.addEventListener('click', () => {
-        handleStripeChange(Number(btn.dataset.main), Number(btn.dataset.stripe));
+        handleSetStripeRhythm(Number(btn.dataset.main), Number(btn.dataset.stripe));
       });
     }
 
     dom.sliderMainRows.addEventListener('input', () => {
-      const m = Number(dom.sliderMainRows.value);
-      const st = Number(dom.sliderStripeRows.value);
-      dom.valMainRows.textContent = pluralRow(m);
-      dom.sliderMainRows.setAttribute('aria-valuetext', pluralRow(m));
-      handleStripeChange(m, st);
+      dom.outMainRows.textContent = dom.sliderMainRows.value;
     });
-    dom.sliderStripeRows.addEventListener('input', () => {
-      const m = Number(dom.sliderMainRows.value);
-      const st = Number(dom.sliderStripeRows.value);
-      dom.valStripeRows.textContent = pluralRow(st);
-      dom.sliderStripeRows.setAttribute('aria-valuetext', pluralRow(st));
-      handleStripeChange(m, st);
+    dom.sliderMainRows.addEventListener('change', () => {
+      handleSetStripeRhythm(Number(dom.sliderMainRows.value), Number(dom.sliderStripeRows.value));
     });
 
+    dom.sliderStripeRows.addEventListener('input', () => {
+      dom.outStripeRows.textContent = dom.sliderStripeRows.value;
+    });
+    dom.sliderStripeRows.addEventListener('change', () => {
+      handleSetStripeRhythm(Number(dom.sliderMainRows.value), Number(dom.sliderStripeRows.value));
+    });
+
+    // P8: in-place gram inputs & role linkers
     for (const roleKey of ['main', 'stripe', 'trim']) {
-      const input = dom.roleDom[roleKey].input;
-      input.addEventListener('input', () => handleStashInput(roleKey, input.value));
+      dom.roles[roleKey].input.addEventListener('input', () => handleGramInput(roleKey));
+      dom.roles[roleKey].select.addEventListener('change', () => {
+        handleRoleLinkChange(roleKey, dom.roles[roleKey].select.value);
+      });
+      dom.roles[roleKey].unlink.addEventListener('click', () => {
+        handleRoleLinkChange(roleKey, null);
+      });
     }
 
-    // Safe keyboard shortcuts (UX-19: never hijack Space or Ctrl/Meta/Alt modifiers)
-    document.addEventListener('keydown', (e) => {
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
-      const tag = (e.target && e.target.tagName) || '';
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      if (!appState.data || appState.data.session.mode !== 'active') return;
-
-      if (e.key === 'j' || e.key === 'J' || e.key === 'ArrowRight') {
-        e.preventDefault();
-        handleStep(1);
-      } else if (e.key === 'k' || e.key === 'K' || e.key === 'ArrowLeft') {
-        e.preventDefault();
-        handleStep(-1);
-      }
+    // Stash filters & search
+    for (const pill of dom.filterPills) {
+      pill.addEventListener('click', () => {
+        state.stashFilter = pill.dataset.filter;
+        renderStashView();
+      });
+    }
+    dom.filterGaugeMatch.addEventListener('change', () => {
+      state.stashGaugeOnly = dom.filterGaugeMatch.checked;
+      renderStashView();
     });
+    dom.stashSearchInput.addEventListener('input', () => {
+      state.stashSearch = dom.stashSearchInput.value;
+      renderStashView();
+    });
+
+    dom.addYarnForm.addEventListener('submit', handleAddYarnSubmit);
+    dom.btnExportBackup.addEventListener('click', handleExportBackup);
+    dom.inputImportBackup.addEventListener('change', handleImportBackup);
   }
 
   async function init() {
-    bindEvents();
-    const { data } = await apiGet('/api/state');
-    appState.data = data;
-    await ensureStepsLoaded(data.session.mainRows, data.session.stripeRows);
-    setActiveTab('canvas');
-    renderAll();
+    wireEvents();
+    const [st, stepsRes, stashRes] = await Promise.all([
+      api('GET', '/api/state'),
+      api('GET', '/api/steps'),
+      api('GET', '/api/stash-inventory')
+    ]);
+    state.serverState = st;
+    state.steps = stepsRes.steps;
+    state.stashInventory = stashRes;
+    buildRowLogDom();
+    populateReferenceSelects();
+    populateRoleLinkSelectors();
+    renderAll({ syncGramInputs: true });
   }
 
-  init().catch((err) => {
-    dom.persistenceNotice.textContent = `Initialization error: ${err.message}`;
-    dom.persistenceNotice.hidden = false;
+  init().catch(err => {
+    dom.persistenceBanner.textContent = `Failed to initialize Neuloa: ${err.message}`;
+    dom.persistenceBanner.hidden = false;
   });
 })();

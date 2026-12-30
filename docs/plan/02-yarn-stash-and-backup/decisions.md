@@ -54,3 +54,13 @@ before Cycle 05 while keeping the 18-item checklist denominator fixed:
   inputs commit every role cleanly without an in-flight sync dropping or reverting an
   earlier field's edit.
 
+## D5: Cycle 05 accepted and promoted into `impl/` (2026-12-30)
+
+Cycle 05 (`source_commit` `c08e05743db163d72d62e61449db86d81e1e1440`) passed **`18/18`**
+functional and behavioral checks across Slices `01-raglan-companion` and
+`02-yarn-stash-and-backup` under independent different-model black-box grading, with all
+eight perceptual and ergonomics checks (`P1`–`P8`) passing with zero observed defects
+(including `P7` `R Sleeve` / vertical dimension-line clearance and `P8` rapid sequential
+`Main`/`Stripe`/`Trim` gram commits). By operator decision on 2026-12-30, Cycle 05 is
+accepted and promoted into `impl/` and ratified by `./harness/verify.sh`.
+

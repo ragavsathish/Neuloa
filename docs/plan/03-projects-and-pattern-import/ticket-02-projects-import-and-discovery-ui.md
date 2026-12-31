@@ -88,12 +88,19 @@ perceptual rules `P1`–`P8`):
        Pattern`, and pre-fills gauge, needle size, yarn weight/group, suggested publisher,
        and `Pre-link Main Stash Yarn = {id}`.
 
-5. **Accessibility, Responsive Fit, & Offline Self-Containment:**
+5. **Nordic Knitwear Atelier Craft, Accessibility, & Responsive Fit (`UX2-01`–`UX2-12`):**
+   - Apply the upgraded `docs/plan/tokens.json` palette (warm linen, whisper hairlines,
+     muted Sage Moss / Warm Ochre / Terracotta / Nordic Slate tones, editorial serif
+     headings, calm sans body weights banning `800`).
+   - Keep `Projects` mode clean and gallery-focused: present project cards in a generous
+     full-width grid and open `New Parametric Raglan` and `Import Local Pattern` via clean
+     top-toolbar tabs or slide-over drawers (no permanent dead-void sidebars).
+   - Keep the header mode switcher horizontally anchored (`UX2-02`) and sticky on scroll,
+     keep all interactive touch targets `>= 44 px` on mobile, and guarantee zero hidden
+     horizontal clipping at `375 px`, `390 px`, `768 px`, and `900 px` (`UX2-01`).
    - Every project card, mode radio button, parametric/import form field, confirmation
      control, and discovery panel control has a programmatic accessible name, label, and
      live status announcement.
-   - Zero horizontal overflow on `390×844` mobile and clean above-the-fold ergonomics on
-     `1280×800` desktop (`P5`, `P6`).
    - Outbound catalog links in the discovery panel are strictly user-clicked reference
      links; the application performs zero automatic external network calls and works 100%
      offline.

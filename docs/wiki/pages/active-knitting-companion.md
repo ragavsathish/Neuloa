@@ -108,3 +108,41 @@ on a handheld screen makes stray touches a constant hazard.[^ergo-gap]
 [^a11y]: `raw/sources/2026-12-30-usability-audit.md`, `UX-04`, `UX-14`, `UX-17`.
 [^lang]: `raw/sources/2026-12-30-lille-stribe-6m-prototype.html`, lines 475–483; `raw/ux-goldens/2026-12-30-lille-stribe-desktop-lower.png`.
 [^persist]: `raw/sources/2026-12-30-lille-stribe-6m-prototype.html`, lines 377–419; `raw/sources/2026-12-30-usability-audit.md`, `UX-02`.
+
+---
+
+## 5. Nordic Knitwear Atelier craft & sofa-first responsiveness (`U`)
+
+A four-specialist usability and visual-craft audit of the live companion (`UX2-01`–`UX2-12`)
+established that functional correctness alone produces a sterile, cluttered tool unless five
+visual and ergonomic principles are enforced across every mode:[^ux2-audit]
+
+1. **Calm editorial hierarchy over box-in-box chrome:** Prefer warm linen and whisper
+   hairlines over concentric bordered cards; mute status tones into Nordic botanical/mineral
+   hues (Sage Moss, Warm Ochre, Terracotta) instead of neon alerts; use an editorial serif
+   voice for section headings and a large hero row number paired with arm's-length
+   (`16–18 px`) active row instructions and an optional `EN / SE / Both` instruction toggle.
+2. **Spatial stability & zero hidden horizontal clipping:** Keep the top header sticky on
+   scroll and keep the primary mode switcher horizontally anchored so switching modes never
+   shifts navigation sideways. Ensure every single-column and multi-column view—especially
+   the Row-by-Row Log—stays strictly within the viewport width without clipping controls or
+   section jumps, and keep two-column ergonomics intact down to narrow embedded viewports
+   (`~760–900 px`).
+3. **Instruction-first mobile sofa ergonomics:** On phones, place the active row instruction
+   immediately above the fold ahead of a compact/collapsible garment silhouette, keep all
+   interactive controls at or above `44 px` tap height, collapse the locked timeline into a
+   single quiet progress/unlock bar until unlocked, place destructive Reset confirmation near
+   the Reset control, and keep `−` / `+` stepping comfortably reachable in the thumb zone.
+4. **Honest garment flat-lay proportions:** Render top-down raglan garments with true boxy
+   baby-sweater proportions (`~0.92` flat width-to-height for *Lille Stribe* 6m) and
+   continuous raglan shoulders seamlessly joining tapered sleeves—never detached rotated
+   polygons or hollow ghost triangles.
+5. **Tactile yarn swatches & drawer-first stash/planning clarity:** Lead every yarn entry
+   with a visual color swatch (and texture cue), put color + texture first on unlabeled or
+   obscured entries while omitting `Unknown` filler lines, unify summary counts and filters
+   into one interactive bar, keep secondary forms (`Add Yarn`, `Backup & Restore`) in
+   on-demand drawers/modals rather than permanent sidebars, and keep Planning budget cards
+   free of redundant badge stacks or truncated narrow selectors.
+
+[^ux2-audit]: `raw/sources/2026-12-30-cycle-05-ux-audit.md`, `UX2-01`–`UX2-12`.
+

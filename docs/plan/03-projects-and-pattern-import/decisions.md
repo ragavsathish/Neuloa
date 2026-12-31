@@ -58,3 +58,16 @@ Slice 02 single-project snapshots cleanly).
 
 *Pruned:* putting project creation, import, or deletion controls inside Active Knitting
 Mode (would re-introduce `UX-03` above-the-fold crowding).
+
+## D5: Fold Cycle 05 4-specialist UX & visual craft audit (`UX2-01`–`UX2-12`) into Cycle 06 (2026-12-31)
+
+Following operator feedback on the promoted Cycle 05 live surface, a 4-specialist UX audit
+(`raw/sources/2026-12-30-cycle-05-ux-audit.md`) surfaced 12 visual-craft, layout, and
+ergonomics findings (`UX2-01`–`UX2-12`) including narrow-viewport Row-by-Row Log clipping,
+broken sticky header / shifting mode switcher, narrow garment silhouette with hollow sleeve
+triangles, monochrome text-only stash cards with a permanent dead-void sidebar, inverted
+mobile active ergonomics, Planning pill overload, and cold-load blank flash. All 12
+findings and the upgraded **Nordic Knitwear Atelier** design tokens (`docs/plan/tokens.json`)
+are folded into `docs/wiki/pages/active-knitting-companion.md` and `ticket-02` across
+Slices 01–03 before Cycle 06 while keeping the 24-item checklist denominator fixed.
+

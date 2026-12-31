@@ -23,53 +23,56 @@ Covers scenarios in `spec.feature` (plus retaining all Slice 01 visual & percept
    - Inactive mode panels must be strictly hidden from visual display and pointer/keyboard
      interaction.
 
-2. **Stash Mode Workspace:**
-   - **Live Summary Strip:** Shows derived counts for `Entries` (`36`), `Skeins` (`39`),
-     `Confirmed` (`5`), `Partial` (`2`), `Obscured` (`5`), and `Unlabeled` (`24`), updating
-     immediately on add, identify, edit, or snapshot import.
-   - **Filter & Search Bar:**
-     - Confidence filter pills (`All`, `Confirmed`, `Partial`, `Obscured`, `Unlabeled`)
-       plus a `Gauge match (3.0 mm)` toggle and live text search matching ID, brand, yarn
-       line, color, location, and notes.
-   - **Add Yarn Form:**
-     - Allows adding an unlabeled yarn with minimal fields (`Color`, `Texture / Weight`,
+2. **Stash Mode Workspace — Tactile Yarn Shelf (`UX2-04`, `UX2-11`):**
+   - **Unified Interactive Summary & Filter Bar (no duplicate KPI boxes):** Combine summary
+     counts and confidence filters into a single compact interactive bar (`All 36`,
+     `Confirmed 5`, `Partial 2`, `Obscured 5`, `Unlabeled 24`, plus `3.0 mm match` toggle,
+     total `39 skeins` summary, and live text search) so cards start high above the fold on
+     both desktop and mobile.
+   - **Header Action Drawers (`Add Yarn` & `Backup & Restore` — NO permanent sidebar):**
+     - Place clear `+ Add Yarn` and `Backup & Restore` action buttons in the Stash top
+       toolbar opening clean slide-over drawers or modals (reachable in `0` scrolls on both
+       desktop and mobile, freeing the full desktop width for a calm 2-column yarn gallery
+       with zero dead vertical void).
+     - `Add Yarn` drawer accepts minimal unlabeled fields (`Color`, `Texture / Weight`,
        `Location`, `Qty`), plus optional confidence, verified Nordic reference yarn
-       selector, weighed grams, and notes.
-     - Displays inline validation feedback on invalid inputs (negative qty / grams) without
-       clearing valid user input.
-   - **Stash List & Inline Identify / Weigh Editor:**
-     - Each entry card/row shows its ID (`YRN-01`..), confidence badge, brand/line (or
-       honest `Unlabeled` / `Labeled (obscured)`), color, texture/weight, quantity,
-       location, known meterage/gauge (or `Unknown`), and deduplication/provenance notes.
-     - Each entry has an `Edit / Identify` action allowing the knitter to pick one of the
+       selector, weighed grams, and notes, with inline validation feedback on invalid inputs.
+     - `Backup & Restore` drawer provides a styled `Export Backup` button and styled
+       `Import Backup` file dropzone/selector showing confirmation on restore or a clear
+       inline error on corrupted/invalid files without altering existing state.
+   - **Visual Swatch-Led Yarn Gallery Cards:**
+     - Every yarn card displays a tactile **visual color swatch** matched to its color
+       description (with a subtle fuzzy/smooth texture cue).
+     - On unlabeled or obscured entries, lead with **Color + Texture** as the primary title
+       (e.g., `Pale / butter yellow · Smooth`), tucking the ID (`YRN-16`) and confidence
+       into quiet secondary metadata and omitting repeated `Unknown` key-value noise in
+       favor of one concise `Identify` prompt.
+     - Differentiate confidence visually via subtle muted left-accent tones and contextual
+       action labels (`Identify` for obscured/unlabeled/partial vs `Edit` for confirmed).
+     - Each entry has an inline or drawer editor allowing the knitter to pick one of the
        7 verified Nordic reference yarns (auto-populating meterage & gauge and promoting
-       to `Confirmed`), record weighed grams (`knownGrams`), or edit quantity/location/notes.
-   - **Portable Backup & Restore Panel (in Stash mode):**
-     - Clear `Export Backup` button that triggers a real file download of the portable
-       workspace snapshot (`neuloa-workspace-snapshot` file).
-     - Clear `Import Backup` file input / button that uploads and restores a snapshot
-       atomically, showing a confirmation banner on success or a clear inline alert on
-       corrupted/invalid files while leaving existing state untouched.
+       to `Confirmed`), record weighed grams (`knownGrams`), or edit color, texture,
+       quantity, location, and deduplication notes.
 
-3. **Planning Mode — Stash-Linked Yarn Budget Controls:**
-   - Inside each of the 3 Yarn Budget role cards (`Main`, `Stripe`, `Trim`), add an
-     accessible `Stash yarn` selector listing `Manual (unlinked)` plus all stash entries
-     (showing ID, color, brand/line, and confidence).
-   - When linked to a verified entry:
-     - Show the linked entry badge, its active calibration (`4.70 m/g`, `2.00 m/g`, etc.),
-       and a high-contrast gauge badge:
-       - `Gauge match` (e.g., `28 sts / 3.0 mm`) in warm green/neutral success tone.
-       - `Gauge mismatch` (e.g., `21 sts / 4.0 mm vs 28 sts / 3.0 mm`) in clear warning tone.
-     - Provide a one-click `Unlink` action (or selecting `Manual (unlinked)`) returning
-       cleanly to `4.2 m/g`.
-   - When linked to an unlabeled/unweighed entry (like `YRN-16`):
-     - Show a clear notice that weight & meterage are unverified and `4.2 m/g` fallback
-       calibration is active; keep the `On hand (g)` numeric input editable without losing
-       focus while typing.
+3. **Planning Mode — Clean Stash-Linked Yarn Budget Controls (`UX2-06`, `UX2-11`):**
+   - Inside each of the 3 Yarn Budget role cards (`Main`, `Stripe`, `Trim`), provide an
+     accessible grouped `Stash yarn` selector (grouping `Matches 3.0 mm gauge`, `Other
+     confirmed`, and `Unlabeled / Needs ID`, showing ID, color, brand/line, and `m/g`)
+     stacked cleanly on narrow viewports so labels are never truncated to `168 px`.
+   - Eliminate redundant badge stacks: do not duplicate the linked yarn's name in an extra
+     pill directly beneath the selector. Show one quiet status indicator (`Pass`, `Tight`,
+     or `Short`) with muted botanical/mineral tones, a sleek progress bar, and a concise
+     inline note ONLY when a linked yarn has a gauge mismatch (`21 sts / 4.0 mm vs 28 sts /
+     3.0 mm`), unverified weight (`4.2 m/g fallback`), or manual gram override differing
+     from the linked stash weight.
+   - Provide a clean `Unlink` action returning cleanly to manual gram budgeting at `4.2 m/g`.
+   - Keep `On hand (g)` editable without losing focus and commit rapid back-to-back edits
+     across `Main`, `Stripe`, and `Trim` cleanly (`P8`).
    - Preserve compact vertical spacing on `1280×800` desktop (`P5`) and zero horizontal
      overflow or orphan unit wraps on `390×844` mobile (`P6`).
 
 4. **Accessibility & Offline Self-Containment:**
-   - Every filter, search input, stash selector, add/edit form field, and backup export/import
-     control has a programmatic accessible name, label, and live status announcement.
+   - Every filter, search input, stash selector, drawer form field, and backup export/import
+     control has a programmatic accessible name, label, `>= 44 px` touch height on mobile,
+     and live status announcement.
    - Zero external font/script/CDN requests; works 100% offline.

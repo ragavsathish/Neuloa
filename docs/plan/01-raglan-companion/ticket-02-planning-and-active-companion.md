@@ -64,3 +64,37 @@ Cites: `docs/plan/01-raglan-companion/plan.md`, `docs/plan/01-raglan-companion/s
    - Programmatic labels, ARIA roles/states, polite live announcements, keyboard shortcut
      safety (no `Space` hijack or modifier conflicts), zero missing-asset errors on initial
      load, and self-contained offline assets.
+5. **Nordic Knitwear Atelier Visual Craft & Responsive Ergonomics (`UX2-01`–`UX2-12`):**
+   - **Zero horizontal clipping on narrow viewports (`UX2-01`):** Row-by-Row Log and every
+     card/panel must stay strictly within viewport width on `375 px`, `390 px`, `768 px`,
+     and `900 px` viewports without clipping `+ Next Row`, section jumps, or instructions.
+   - **Sticky header & fixed mode-bar position (`UX2-02`):** Keep the top navigation header
+     truly sticky on vertical scroll (never broken by root clipping) and anchor the mode
+     switcher horizontally so hiding Touch Lock in Planning/Stash/Projects never shifts the
+     mode tabs sideways.
+   - **True flat-lay garment silhouette (`UX2-03`):** Render *Lille Stribe* 6m in honest
+     boxy baby-sweater proportions (`~0.92` flat width-to-height), centered cleanly with a
+     unified continuous raglan shoulder flowing seamlessly into tapered sleeves—zero
+     detached sleeve polygons and zero hollow ghost triangles above finished sleeves.
+   - **Instruction-first mobile/tablet Active Knitting & `>= 44 px` targets (`UX2-05`,
+     `UX2-08`, `UX2-10`, `UX2-12`):** Keep two-column layout down to `~740 px` (so `768–900 px`
+     tablets and embedded frames stay two-column without pushing controls below the fold).
+     On phones (`<= 740 px`), display the Current Row Inspector first (hero row number,
+     arm's-length `16–18 px` primary instruction, `EN / SE / Both` toggle) ahead of a
+     compact/collapsible garment preview, and pin a sticky bottom thumb stepper bar (`−` /
+     `+ Next Row`). Collapse the locked Timeline into a single quiet progress/unlock strip
+     until unlocked, render Reset confirmation near the Reset action, and keep all
+     interactive controls `>= 44 px` tall with zero raw system emoji or unstyled OS controls.
+   - **De-boxed editorial calm & Planning pill detox (`UX2-06`, `UX2-09`, `UX2-11`):** Follow
+     `docs/plan/tokens.json` (muted Sage Moss / Warm Ochre / Terracotta status hues,
+     editorial serif headings + hero step counter, calm weights banning `800`, generous card
+     padding and whisper hairlines instead of 4-layer nested boxes). In Planning Mode,
+     eliminate redundant badge stacks (show one crisp status signal per role + subtle inline
+     warning only on gauge mismatch or unverified weight, never duplicating the selector
+     label beneath the selector), stack the yarn selector cleanly above/beside grams on
+     mobile so names never truncate at `168 px`, and indicate clearly when manual grams
+     override a linked stash yarn's weight.
+   - **Smooth initial load (`UX2-07`):** Reserve layout geometry and show a quiet loading
+     state rather than flashing an empty diagram box and fake `Row 1 / 233` copy while
+     saved session state initializes.
+

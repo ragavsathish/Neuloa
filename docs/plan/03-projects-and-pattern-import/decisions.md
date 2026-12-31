@@ -71,3 +71,14 @@ findings and the upgraded **Nordic Knitwear Atelier** design tokens (`docs/plan/
 are folded into `docs/wiki/pages/active-knitting-companion.md` and `ticket-02` across
 Slices 01–03 before Cycle 06 while keeping the 24-item checklist denominator fixed.
 
+## D6: Cycle 06 accepted and promoted into `impl/` (2026-12-31)
+
+Cycle 06 (`source_commit` `98d8f57fbbb86b90bee7bae1ac717de65a8d3d85`) passed the ratifying
+gate (`./harness/verify.sh`), scored **`24/24`** (`100.0%`, `0` defects) under independent
+different-model black-box grading (`harness/cycles/06/scores.json`), and visually closed
+all twelve UX and visual-craft findings (`UX2-01`–`UX2-12`) across desktop, embedded
+`900×650`, tablet, and mobile viewports. Per operator direction (`1 and 2`), Cycle 06 was
+promoted into `impl/` as the accepted build product for Slices 01–03 (remaining disposable
+on future clean-room regenerations via `./harness/fence.sh`).
+
+

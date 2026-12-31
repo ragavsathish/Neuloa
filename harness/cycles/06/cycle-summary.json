@@ -1,0 +1,27 @@
+{
+  "cycle": "06",
+  "date": "2026-12-31",
+  "slices": [
+    "01-raglan-companion",
+    "02-yarn-stash-and-backup",
+    "03-projects-and-pattern-import"
+  ],
+  "source_commit": "98d8f57fbbb86b90bee7bae1ac717de65a8d3d85",
+  "controller_commit": "d13c1f02ff31802fc49f6c8d18695c00b058f4f8",
+  "builder_model": "inherit (clean-room Cycle 06)",
+  "grader_model": "flash",
+  "gate": {
+    "verify_sh": "pass",
+    "unit_tests": "4/4 Node suites + 19/19 Playwright E2E groups across 1280x800, 900x650, 768x1024, 390x844, 375x667",
+    "boot_poll": "2/20",
+    "domain_probe": "pass (233 steps, 22124 stitches)"
+  },
+  "score": {
+    "passed": 24,
+    "total": 24,
+    "failed_items": [],
+    "shared_vs_cycle_05": "18/18 -> 18/18 (0 repaired, 0 regressed; +6 Slice 03 items added, 6/6 pass)",
+    "perceptual_checks": "P1-P8 + UX2-01..UX2-12 all pass (0 defects observed)"
+  },
+  "acceptance": "accepted-and-promoted (2026-12-31, operator decision 1+2; promoted into impl/ and deployed to GitHub Pages on SQLite WASM)"
+}

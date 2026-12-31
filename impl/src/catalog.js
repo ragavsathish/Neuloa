@@ -1,366 +1,496 @@
 'use strict';
 
-/**
- * Verified 7-line Nordic yarn reference catalog grounded in
- * raw/sources/2026-12-21-yarn-stash-inventory.md (2.00–4.70 m/g).
- */
-const REFERENCE_YARNS = Object.freeze([
-  Object.freeze({
-    catalogId: 'ref-jarbo-alpacka-solo',
+// Verified 7-yarn Nordic reference catalog (raw/sources/2026-12-21-yarn-stash-inventory.md)
+const NORDIC_REFERENCE_CATALOG = [
+  {
+    id: 'jarbo-alpacka-solo',
     brand: 'Järbo',
     yarnLine: 'Alpacka Solo',
-    displayName: 'Järbo Alpacka Solo',
     weightGroup: 'Sport (12 wpi)',
-    textureWeight: 'Smooth / Sport (12 wpi)',
+    yarnGroup: 'A',
     fiberContent: '100% Alpaca (Peru)',
     skeinGrams: 50,
     skeinMeters: 167,
     metersPerGram: 3.34,
-    weightLengthLabel: '50 g / 167 m (183 yds)',
-    needleLabel: '3.5 mm (US 4)',
+    weightLengthText: '50 g / 167 m (183 yds)',
+    needleMm: 3.5,
+    needleText: '3.5 mm (US 4)',
     gaugeSts: 23.5,
-    gaugeLabel: '23–24 sts x 31 rows',
-    careInstructions: 'Hand wash cold / 30°C, dry flat',
-    sourceUrl: 'https://www.ravelry.com/yarns/library/jarbo-alpacka-solo',
+    gaugeRows: 31,
+    gaugeText: '23–24 sts x 31 rows',
+    careInstructions: 'Hand wash 30°C, dry flat',
+    productUrl: 'https://www.ravelry.com/yarns/library/jarbo-alpacka-solo',
     retailerUrl: 'https://www.lankapirtti.fi/tuote/50g167m-jarbo-alpacka-solo/'
-  }),
-  Object.freeze({
-    catalogId: 'ref-drops-karisma',
+  },
+  {
+    id: 'drops-karisma',
     brand: 'DROPS',
     yarnLine: 'Karisma (Uni Colour)',
-    displayName: 'DROPS Karisma (Uni Colour)',
     weightGroup: 'DK / Worsted (Yarn Group B)',
-    textureWeight: 'Smooth / DK (Yarn Group B)',
+    yarnGroup: 'B',
     fiberContent: '100% Superwash Wool',
     skeinGrams: 50,
     skeinMeters: 100,
-    metersPerGram: 2.0,
-    weightLengthLabel: '50 g / 100 m (109 yds)',
-    needleLabel: '4.0 mm (US 6)',
+    metersPerGram: 2.00,
+    weightLengthText: '50 g / 100 m (109 yds)',
+    needleMm: 4.0,
+    needleText: '4.0 mm (US 6)',
     gaugeSts: 21,
-    gaugeLabel: '21 sts x 28 rows',
+    gaugeRows: 28,
+    gaugeText: '21 sts x 28 rows',
     careInstructions: 'Machine wash gentle 40°C, no softener, dry flat',
-    sourceUrl: 'https://www.garnstudio.com/yarn.php?show=drops-karisma&cid=19',
+    productUrl: 'https://www.garnstudio.com/yarn.php?show=drops-karisma&cid=19',
     retailerUrl: 'https://www.silmusolmu.fi/Drops-Karisma'
-  }),
-  Object.freeze({
-    catalogId: 'ref-drops-merino-extra-fine',
+  },
+  {
+    id: 'drops-merino-extra-fine',
     brand: 'DROPS',
     yarnLine: 'Merino Extra Fine',
-    displayName: 'DROPS Merino Extra Fine',
     weightGroup: 'DK / Worsted (Yarn Group B)',
-    textureWeight: 'Smooth / DK (Yarn Group B)',
+    yarnGroup: 'B',
     fiberContent: '100% Superwash Extra Fine Merino Wool',
     skeinGrams: 50,
     skeinMeters: 105,
-    metersPerGram: 2.1,
-    weightLengthLabel: '50 g / 105 m (115 yds)',
-    needleLabel: '4.0 mm (US 6)',
+    metersPerGram: 2.10,
+    weightLengthText: '50 g / 105 m (115 yds)',
+    needleMm: 4.0,
+    needleText: '4.0 mm (US 6 / G-6)',
     gaugeSts: 21,
-    gaugeLabel: '21 sts x 28 rows',
+    gaugeRows: 28,
+    gaugeText: '21 sts x 28 rows',
     careInstructions: 'Machine wash gentle 40°C, no softener, dry flat',
-    sourceUrl: 'https://www.garnstudio.com/yarn.php?show=drops-merino-extra-fine&cid=19',
+    productUrl: 'https://www.garnstudio.com/yarn.php?show=drops-merino-extra-fine&cid=19',
     retailerUrl: 'https://www.garnstudio.com/yarn.php?show=drops-merino-extra-fine&cid=19'
-  }),
-  Object.freeze({
-    catalogId: 'ref-sandnes-double-sunday',
+  },
+  {
+    id: 'sandnes-double-sunday',
     brand: 'Sandnes Garn',
     yarnLine: 'Double Sunday',
-    displayName: 'Sandnes Garn Double Sunday',
     weightGroup: 'DK (11 wpi)',
-    textureWeight: 'Smooth / DK (Plied)',
+    yarnGroup: 'B',
     fiberContent: '100% Non-Superwash Merino Wool',
     skeinGrams: 50,
     skeinMeters: 108,
     metersPerGram: 2.16,
-    weightLengthLabel: '50 g / 108 m (118 yds)',
-    needleLabel: '3.5–4.0 mm (US 4–6)',
+    weightLengthText: '50 g / 108 m (118 yds)',
+    needleMm: 3.75,
+    needleText: '3.5–4.0 mm (US 4–6)',
     gaugeSts: 21,
-    gaugeLabel: '20–22 sts',
+    gaugeRows: 28,
+    gaugeText: '20–22 sts',
     careInstructions: 'Gentle wool cycle 30°C, dry flat',
-    sourceUrl: 'https://www.ravelry.com/yarns/library/sandnes-garn-double-sunday',
+    productUrl: 'https://www.ravelry.com/yarns/library/sandnes-garn-double-sunday',
     retailerUrl: 'https://english.iloyarn.fi/products/sandnes-garn-double-sunday'
-  }),
-  Object.freeze({
-    catalogId: 'ref-sandnes-sunday',
+  },
+  {
+    id: 'sandnes-sunday',
     brand: 'Sandnes Garn',
     yarnLine: 'Sunday',
-    displayName: 'Sandnes Garn Sunday',
     weightGroup: 'Fingering (4-ply)',
-    textureWeight: 'Smooth / Fingering (4-ply)',
+    yarnGroup: 'A',
     fiberContent: '100% Non-Superwash Merino Wool',
     skeinGrams: 50,
     skeinMeters: 235,
-    metersPerGram: 4.7,
-    weightLengthLabel: '50 g / 235 m (257 yds)',
-    needleLabel: '3.0 mm (US 2.5)',
+    metersPerGram: 4.70,
+    weightLengthText: '50 g / 235 m (257 yds)',
+    needleMm: 3.0,
+    needleText: '3.0 mm (US 2.5)',
     gaugeSts: 28,
-    gaugeLabel: '28 sts',
+    gaugeRows: 36,
+    gaugeText: '28 sts',
     careInstructions: 'Gentle wool cycle 30°C, dry flat',
-    sourceUrl: 'https://www.sandnes-garn.com/sunday',
+    productUrl: 'https://www.sandnes-garn.com/sunday',
     retailerUrl: 'https://english.iloyarn.fi/products/sandnes-garn-sunday'
-  }),
-  Object.freeze({
-    catalogId: 'ref-sandnes-alpakka',
+  },
+  {
+    id: 'sandnes-alpakka',
     brand: 'Sandnes Garn',
     yarnLine: 'Alpakka',
-    displayName: 'Sandnes Garn Alpakka',
     weightGroup: 'DK (11 wpi)',
-    textureWeight: 'Smooth / DK (11 wpi)',
+    yarnGroup: 'B',
     fiberContent: '100% Alpaca',
     skeinGrams: 50,
     skeinMeters: 110,
-    metersPerGram: 2.2,
-    weightLengthLabel: '50 g / 110 m (120 yds)',
-    needleLabel: '3.5 mm (US 4)',
+    metersPerGram: 2.20,
+    weightLengthText: '50 g / 110 m (120 yds)',
+    needleMm: 3.5,
+    needleText: '3.5 mm (US 4)',
     gaugeSts: 22,
-    gaugeLabel: '22 sts',
+    gaugeRows: 30,
+    gaugeText: '22 sts',
     careInstructions: 'Gentle wool cycle 30°C, dry flat',
-    sourceUrl: 'https://www.ravelry.com/yarns/library/sandnes-garn-alpakka',
+    productUrl: 'https://www.ravelry.com/yarns/library/sandnes-garn-alpakka',
     retailerUrl: 'https://www.sandnes-garn.com/'
-  }),
-  Object.freeze({
-    catalogId: 'ref-sandnes-mini-alpakka',
+  },
+  {
+    id: 'sandnes-mini-alpakka',
     brand: 'Sandnes Garn',
     yarnLine: 'Mini Alpakka',
-    displayName: 'Sandnes Garn Mini Alpakka',
     weightGroup: 'Fingering (Super Fine / 3-ply)',
-    textureWeight: 'Smooth / Fingering (3-ply)',
+    yarnGroup: 'A',
     fiberContent: '100% Superfine Alpaca',
     skeinGrams: 50,
     skeinMeters: 150,
-    metersPerGram: 3.0,
-    weightLengthLabel: '50 g / 150 m',
-    needleLabel: '3.0 mm',
+    metersPerGram: 3.00,
+    weightLengthText: '50 g / 150 m',
+    needleMm: 3.0,
+    needleText: '3.0 mm',
     gaugeSts: 27,
-    gaugeLabel: '27 sts',
+    gaugeRows: 36,
+    gaugeText: '27 sts',
     careInstructions: 'Gentle wool cycle, dry flat',
-    sourceUrl: 'https://www.sandnes-garn.com/',
+    productUrl: 'https://www.sandnes-garn.com/',
     retailerUrl: 'https://needles-and-wool.com/products/mini-alpakka'
-  })
-]);
+  }
+];
 
-const REFERENCE_BY_ID = new Map(REFERENCE_YARNS.map(r => [r.catalogId, r]));
-
-function findReferenceYarn(idOrName) {
-  if (!idOrName || typeof idOrName !== 'string') return null;
-  const trimmed = idOrName.trim();
-  if (REFERENCE_BY_ID.has(trimmed)) return REFERENCE_BY_ID.get(trimmed);
-  const lower = trimmed.toLowerCase();
-  return REFERENCE_YARNS.find(r =>
-    r.displayName.toLowerCase() === lower ||
-    `${r.brand} ${r.yarnLine}`.toLowerCase() === lower ||
-    r.yarnLine.toLowerCase() === lower
+function getReferenceById(refId) {
+  if (!refId) return null;
+  const q = String(refId).trim().toLowerCase();
+  return NORDIC_REFERENCE_CATALOG.find(
+    (r) =>
+      r.id === q ||
+      `${r.brand} ${r.yarnLine}`.toLowerCase() === q ||
+      r.yarnLine.toLowerCase() === q
   ) || null;
 }
 
-function makeUnlabeled(id, color, textureWeight, fiberContent, quantity, location, notes, overrides = {}) {
+// Visual tactile swatch mapper for every color description
+function resolveYarnSwatch(colorDesc = '', textureWeight = '') {
+  const c = String(colorDesc).toLowerCase();
+  const t = String(textureWeight).toLowerCase();
+  const isFuzzy = /fuzzy|brushed|mohair|mixed/.test(t);
+
+  let hex = '#C8BEB0';
+  let rim = '#9D9182';
+
+  if (/butter|pale.*yellow|yellow.*pale/.test(c)) {
+    hex = '#F3E3A0'; rim = '#C8B468';
+  } else if (/mustard|golden/.test(c)) {
+    hex = '#C9982E'; rim = '#966F1B';
+  } else if (/burgundy|deep red/.test(c)) {
+    hex = '#7B242F'; rim = '#54161E';
+  } else if (/bright red|\bred\b/.test(c)) {
+    hex = '#C82828'; rim = '#8F1B1B';
+  } else if (/hot pink|magenta|berry/.test(c)) {
+    hex = '#B8366C'; rim = '#84224A';
+  } else if (/dusty pink|mauve|dusty rose/.test(c)) {
+    hex = '#C998A0'; rim = '#986B72';
+  } else if (/blush|peach/.test(c)) {
+    hex = '#EAC8C1'; rim = '#BF9A92';
+  } else if (/petrol/.test(c)) {
+    hex = '#265363'; rim = '#193844';
+  } else if (/dark navy|navy/.test(c)) {
+    hex = '#22334F'; rim = '#152035';
+  } else if (/royal|cobalt/.test(c)) {
+    hex = '#2E56A6'; rim = '#1E3A74';
+  } else if (/slate.*blue|dusty blue/.test(c)) {
+    hex = '#6C849A'; rim = '#4A5F72';
+  } else if (/ice|pale blue|light blue/.test(c)) {
+    hex = '#A8C8D8'; rim = '#7498AB';
+  } else if (/aqua/.test(c)) {
+    hex = '#B4DCD8'; rim = '#7EADAA';
+  } else if (/mint|sage/.test(c)) {
+    hex = '#BFD9C5'; rim = '#8AA891';
+  } else if (/espresso/.test(c)) {
+    hex = '#4A3428'; rim = '#2E1E16';
+  } else if (/chocolate|medium.*brown/.test(c)) {
+    hex = '#7E5840'; rim = '#593C2A';
+  } else if (/taupe|light brown/.test(c)) {
+    hex = '#A68C76'; rim = '#7A6350';
+  } else if (/oatmeal|oat|sand|beige/.test(c)) {
+    hex = '#D6C6AE'; rim = '#A9977E';
+  } else if (/grey|gray/.test(c)) {
+    hex = '#8B8F94'; rim = '#63676B';
+  } else if (/black/.test(c)) {
+    hex = '#2B2928'; rim = '#141312';
+  } else if (/cream|white/.test(c)) {
+    hex = '#F4EFE4'; rim = '#CFC6B6';
+  } else if (/green|olive|forest/.test(c)) {
+    hex = '#5C775D'; rim = '#3F5540';
+  } else if (/purple|plum|lavender/.test(c)) {
+    hex = '#8A6F99'; rim = '#614B6E';
+  } else if (/orange|rust|terracotta/.test(c)) {
+    hex = '#C2633D'; rim = '#8E4325';
+  }
+
+  return { hex, rim, isFuzzy };
+}
+
+function makeSeedEntry(base) {
+  const swatch = resolveYarnSwatch(base.color, base.textureWeight);
   return {
-    id,
-    confidence: 'unlabeled',
-    brand: 'Unlabeled',
-    yarnLine: 'Unknown',
-    color,
-    textureWeight,
-    fiberContent: fiberContent || 'Unknown',
-    skeinGrams: null,
-    skeinMeters: null,
-    metersPerGram: null,
-    weightLengthLabel: 'Unknown',
-    knownGrams: null,
-    needleLabel: null,
-    gaugeSts: null,
-    gaugeLabel: null,
-    careInstructions: null,
-    quantity,
-    location,
-    referenceCatalogId: null,
-    sourceUrl: null,
-    retailerUrl: null,
-    notes,
-    ...overrides
+    id: base.id,
+    confidence: base.confidence,
+    brand: base.brand,
+    yarnLine: base.yarnLine,
+    color: base.color,
+    textureWeight: base.textureWeight,
+    fiberContent: base.fiberContent || 'Unknown',
+    weightLengthText: base.weightLengthText || '—',
+    skeinGrams: base.skeinGrams ?? null,
+    skeinMeters: base.skeinMeters ?? null,
+    metersPerGram: base.metersPerGram ?? null,
+    knownGrams: base.knownGrams ?? null,
+    needleMm: base.needleMm ?? null,
+    needleText: base.needleText || '—',
+    gaugeSts: base.gaugeSts ?? null,
+    gaugeRows: base.gaugeRows ?? null,
+    gaugeText: base.gaugeText || '—',
+    careInstructions: base.careInstructions || '—',
+    quantity: base.quantity ?? 1,
+    location: base.location,
+    productUrl: base.productUrl || '',
+    retailerUrl: base.retailerUrl || '',
+    notes: base.notes || '',
+    referenceId: base.referenceId || null,
+    swatchHex: swatch.hex,
+    swatchRim: swatch.rim,
+    isFuzzy: swatch.isFuzzy
   };
 }
 
-function makeObscured(id, color, textureWeight, fiberContent, quantity, location, notes) {
-  return makeUnlabeled(id, color, textureWeight, fiberContent, quantity, location, notes, {
-    confidence: 'obscured',
-    brand: 'Labeled (obscured)',
-    yarnLine: 'Unknown'
-  });
-}
-
-function makeConfirmed(id, refId, color, quantity, location, notes, overrides = {}) {
-  const ref = REFERENCE_BY_ID.get(refId);
-  return {
-    id,
-    confidence: 'confirmed',
-    brand: ref.brand,
-    yarnLine: ref.yarnLine,
-    color,
-    textureWeight: ref.textureWeight,
-    fiberContent: ref.fiberContent,
-    skeinGrams: ref.skeinGrams,
-    skeinMeters: ref.skeinMeters,
-    metersPerGram: ref.metersPerGram,
-    weightLengthLabel: ref.weightLengthLabel,
-    knownGrams: null,
-    needleLabel: ref.needleLabel,
-    gaugeSts: ref.gaugeSts,
-    gaugeLabel: ref.gaugeLabel,
-    careInstructions: ref.careInstructions,
-    quantity,
-    location,
-    referenceCatalogId: ref.catalogId,
-    sourceUrl: ref.sourceUrl,
-    retailerUrl: ref.retailerUrl,
-    notes,
-    ...overrides
-  };
-}
-
-/**
- * Exact 36-entry / 39-skein home yarn stash corpus from
- * raw/sources/2026-12-21-yarn-stash-inventory.md:
- * 5 confirmed, 2 partial, 5 obscured (YRN-12/19/24/29/31), 24 unlabeled.
- */
-function createSeededStash() {
-  return [
-    makeConfirmed(
-      'YRN-01', 'ref-jarbo-alpacka-solo', 'Dusty pink / mauve', 1.0,
-      'Drawer (Confirmed label)',
-      'Label reads "Alpacka Solo / info@jarbo.se"',
-      { careInstructions: 'Hand wash 30°C, dry flat' }
-    ),
-    makeConfirmed(
-      'YRN-02', 'ref-drops-karisma', 'Bright red', 1.0,
-      'Drawer - Back Left (Confirmed label)',
-      'Black band clearly reads "DROPS KARISMA Uni Colour"'
-    ),
-    makeConfirmed(
-      'YRN-03', 'ref-drops-merino-extra-fine', 'Light brown / taupe', 1.0,
-      'Drawer - Front Right (Confirmed via label specs)',
-      'Matched via exact label spec block: Yarn Group B, 100% Wool, 50g/105m, 4mm, 21x28',
-      { needleLabel: '4.0 mm (US 6 / G-6)' }
-    ),
-    makeConfirmed(
-      'YRN-04', 'ref-sandnes-double-sunday', 'Beige / sand', 1.0,
-      'Drawer - Center (Confirmed label)',
-      'Label reads "DOUBLE SUNDAY"'
-    ),
-    makeConfirmed(
-      'YRN-05', 'ref-sandnes-sunday', 'Black', 1.0,
-      'Drawer - Center (Confirmed label)',
-      'White "SUNDAY" paper band on black skein behind center black skein'
-    ),
+// Exact 36-entry / 39-skein home yarn stash (raw/sources/2026-12-21-yarn-stash-inventory.md)
+function buildSeedStashEntries() {
+  const raw = [
     {
-      id: 'YRN-06',
-      confidence: 'partial',
-      brand: 'Sandnes Garn',
-      yarnLine: 'Unconfirmed (check label)',
-      color: 'White / cream',
-      textureWeight: 'Smooth',
-      fiberContent: 'Likely Wool or Alpaca',
-      skeinGrams: null,
-      skeinMeters: null,
-      metersPerGram: null,
-      weightLengthLabel: '50 g (est.)',
-      knownGrams: null,
-      needleLabel: 'TBD',
-      gaugeSts: null,
-      gaugeLabel: 'TBD',
-      careInstructions: 'TBD',
-      quantity: 1.0,
-      location: 'Drawer - Center (Sealed in plastic)',
-      referenceCatalogId: null,
-      sourceUrl: 'https://www.sandnes-garn.com/',
-      retailerUrl: 'https://english.iloyarn.fi/',
+      id: 'YRN-01', confidence: 'confirmed', referenceId: 'jarbo-alpacka-solo',
+      brand: 'Järbo', yarnLine: 'Alpacka Solo', color: 'Dusty pink / mauve',
+      textureWeight: 'Smooth / Sport (12 wpi)', fiberContent: '100% Alpaca (Peru)',
+      weightLengthText: '50 g / 167 m (183 yds)', skeinGrams: 50, skeinMeters: 167, metersPerGram: 3.34,
+      needleMm: 3.5, needleText: '3.5 mm (US 4)', gaugeSts: 23.5, gaugeRows: 31, gaugeText: '23–24 sts x 31 rows',
+      careInstructions: 'Hand wash 30°C, dry flat', quantity: 1, location: 'Drawer (Confirmed label)',
+      productUrl: 'https://www.ravelry.com/yarns/library/jarbo-alpacka-solo',
+      retailerUrl: 'https://www.lankapirtti.fi/tuote/50g167m-jarbo-alpacka-solo/',
+      notes: 'Label reads "Alpacka Solo / info@jarbo.se"'
+    },
+    {
+      id: 'YRN-02', confidence: 'confirmed', referenceId: 'drops-karisma',
+      brand: 'DROPS', yarnLine: 'Karisma (Uni Colour)', color: 'Bright red',
+      textureWeight: 'Smooth / DK (Yarn Group B)', fiberContent: '100% Superwash Wool',
+      weightLengthText: '50 g / 100 m (109 yds)', skeinGrams: 50, skeinMeters: 100, metersPerGram: 2.00,
+      needleMm: 4.0, needleText: '4.0 mm (US 6)', gaugeSts: 21, gaugeRows: 28, gaugeText: '21 sts x 28 rows',
+      careInstructions: 'Machine wash gentle 40°C, no softener, dry flat', quantity: 1, location: 'Drawer - Back Left (Confirmed label)',
+      productUrl: 'https://www.garnstudio.com/yarn.php?show=drops-karisma&cid=19',
+      retailerUrl: 'https://www.silmusolmu.fi/Drops-Karisma',
+      notes: 'Black band clearly reads "DROPS KARISMA Uni Colour"'
+    },
+    {
+      id: 'YRN-03', confidence: 'confirmed', referenceId: 'drops-merino-extra-fine',
+      brand: 'DROPS', yarnLine: 'Merino Extra Fine', color: 'Light brown / taupe',
+      textureWeight: 'Smooth / DK (Yarn Group B)', fiberContent: '100% Superwash Extra Fine Merino Wool',
+      weightLengthText: '50 g / 105 m (115 yds)', skeinGrams: 50, skeinMeters: 105, metersPerGram: 2.10,
+      needleMm: 4.0, needleText: '4.0 mm (US 6 / G-6)', gaugeSts: 21, gaugeRows: 28, gaugeText: '21 sts x 28 rows',
+      careInstructions: 'Machine wash gentle 40°C, no softener, dry flat', quantity: 1, location: 'Drawer - Front Right (Confirmed via label specs)',
+      productUrl: 'https://www.garnstudio.com/yarn.php?show=drops-merino-extra-fine&cid=19',
+      retailerUrl: 'https://www.garnstudio.com/yarn.php?show=drops-merino-extra-fine&cid=19',
+      notes: 'Matched via exact label spec block: Yarn Group B, 100% Wool, 50g/105m, 4mm, 21x28'
+    },
+    {
+      id: 'YRN-04', confidence: 'confirmed', referenceId: 'sandnes-double-sunday',
+      brand: 'Sandnes Garn', yarnLine: 'Double Sunday', color: 'Beige / sand',
+      textureWeight: 'Smooth / DK (Plied)', fiberContent: '100% Non-Superwash Merino Wool',
+      weightLengthText: '50 g / 108 m (118 yds)', skeinGrams: 50, skeinMeters: 108, metersPerGram: 2.16,
+      needleMm: 3.75, needleText: '3.5–4.0 mm (US 4–6)', gaugeSts: 21, gaugeRows: 28, gaugeText: '20–22 sts',
+      careInstructions: 'Gentle wool cycle 30°C, dry flat', quantity: 1, location: 'Drawer - Center (Confirmed label)',
+      productUrl: 'https://www.ravelry.com/yarns/library/sandnes-garn-double-sunday',
+      retailerUrl: 'https://english.iloyarn.fi/products/sandnes-garn-double-sunday',
+      notes: 'Label reads "DOUBLE SUNDAY"'
+    },
+    {
+      id: 'YRN-05', confidence: 'confirmed', referenceId: 'sandnes-sunday',
+      brand: 'Sandnes Garn', yarnLine: 'Sunday', color: 'Black',
+      textureWeight: 'Smooth / Fingering (4-ply)', fiberContent: '100% Non-Superwash Merino Wool',
+      weightLengthText: '50 g / 235 m (257 yds)', skeinGrams: 50, skeinMeters: 235, metersPerGram: 4.70,
+      needleMm: 3.0, needleText: '3.0 mm (US 2.5)', gaugeSts: 28, gaugeRows: 36, gaugeText: '28 sts',
+      careInstructions: 'Gentle wool cycle 30°C, dry flat', quantity: 1, location: 'Drawer - Center (Confirmed label)',
+      productUrl: 'https://www.sandnes-garn.com/sunday',
+      retailerUrl: 'https://english.iloyarn.fi/products/sandnes-garn-sunday',
+      notes: 'White "SUNDAY" paper band on black skein behind center black skein'
+    },
+    {
+      id: 'YRN-06', confidence: 'partial',
+      brand: 'Sandnes Garn', yarnLine: 'Unconfirmed (check label)', color: 'White / cream',
+      textureWeight: 'Smooth', fiberContent: 'Likely Wool or Alpaca',
+      weightLengthText: '50 g (est.)', skeinGrams: null, skeinMeters: null, metersPerGram: null,
+      needleText: 'TBD', gaugeText: 'TBD', careInstructions: 'TBD',
+      quantity: 1, location: 'Drawer - Center (Sealed in plastic)',
+      productUrl: 'https://www.sandnes-garn.com/', retailerUrl: 'https://english.iloyarn.fi/',
       notes: 'Brand "SANDNES GARN" visible on label inside clear plastic bag'
     },
     {
-      id: 'YRN-07',
-      confidence: 'partial',
-      brand: 'Likely Sandnes Garn',
-      yarnLine: '"ALPAKK..." (Alpakka / Mini Alpakka)',
-      color: 'Pale / blush pink',
-      textureWeight: 'Smooth',
-      fiberContent: 'Alpaca / Alpaca blend',
-      skeinGrams: null,
-      skeinMeters: null,
-      metersPerGram: null,
-      weightLengthLabel: '50 g (est.)',
-      knownGrams: null,
-      needleLabel: '3.0–3.5 mm (est.)',
-      gaugeSts: null,
-      gaugeLabel: 'TBD',
-      careInstructions: 'TBD',
-      quantity: 1.0,
-      location: 'Drawer - Back (Sealed in plastic)',
-      referenceCatalogId: null,
-      sourceUrl: 'https://www.ravelry.com/yarns/library/sandnes-garn-alpakka',
+      id: 'YRN-07', confidence: 'partial',
+      brand: 'Likely Sandnes Garn', yarnLine: '"ALPAKK..." (Alpakka / Mini Alpakka)', color: 'Pale / blush pink',
+      textureWeight: 'Smooth', fiberContent: 'Alpaca / Alpaca blend',
+      weightLengthText: '50 g (est.)', skeinGrams: null, skeinMeters: null, metersPerGram: null,
+      needleText: '3.0–3.5 mm (est.)', gaugeText: 'TBD', careInstructions: 'TBD',
+      quantity: 1, location: 'Drawer - Back (Sealed in plastic)',
+      productUrl: 'https://www.ravelry.com/yarns/library/sandnes-garn-alpakka',
       retailerUrl: 'https://needles-and-wool.com/products/mini-alpakka',
       notes: 'Partial label "ALPAKK..." visible inside plastic bag'
     },
-    makeUnlabeled('YRN-08', 'Dark / petrol blue', 'Smooth / Medium', 'Unknown', 1.0, 'Loose on floor',
-      'Photo 1 (royal blue corner in photo 2 may be this same skein under cooler light)'),
-    makeUnlabeled('YRN-09', 'Bright red', 'Smooth / Medium', 'Unknown', 1.0, 'Loose on floor', 'Photo 2'),
-    makeUnlabeled('YRN-10', 'Bright red', 'Smooth / Medium (DK)', 'Likely Wool', 1.0, 'Drawer - Back Left',
-      'Unlabeled ball sitting right next to labeled red DROPS Karisma; strong visual match',
-      { brand: 'Unlabeled (likely DROPS)', yarnLine: 'Likely Karisma' }),
-    makeUnlabeled('YRN-11', 'Deep red / burgundy', 'Smooth / Large loose skein', 'Unknown', 1.0, 'Drawer - Front Left',
-      'Large loose skein'),
-    makeObscured('YRN-12', 'Bright red', 'Smooth / Medium', 'Unknown', 1.0, 'Drawer - Far Right',
-      'White paper band visible; text obscured'),
-    makeUnlabeled('YRN-13', 'Black', 'Smooth / Elongated skein', 'Unknown', 1.0, 'Drawer - Center',
-      'Separate from the black Sandnes Garn Sunday skein'),
-    makeUnlabeled('YRN-14', 'Off-white / cream', 'Smooth / Loosely wound ball', 'Unknown', 1.0, 'Drawer - Front Right',
-      'Loosely wound ball'),
-    makeUnlabeled('YRN-15', 'Light blue', 'Chunky / Plied', 'Unknown', 1.0, 'Drawer - Bottom Right',
-      'Thick plied yarn in bottom-right corner'),
-    makeUnlabeled('YRN-16', 'Pale / butter yellow', 'Smooth / Elongated skein', 'Unknown', 1.0,
-      'Loose on floor (previously in drawer)',
-      'Visible in photo 3 (drawer) and photo 15 (close-up on floor); logged once to avoid double-counting'),
-    makeUnlabeled('YRN-17', 'Pale / butter yellow', 'Fuzzy / Brushed (mohair/alpaca-like)', 'Likely Mohair or Brushed Alpaca',
-      2.0, 'Drawer - Center / Back Center', 'Two separate fuzzy yellow balls confirmed in photos 10–11'),
-    makeUnlabeled('YRN-18', 'Ice / pale blue', 'Fuzzy / Brushed (mohair/alpaca-like)', 'Likely Mohair or Brushed Alpaca',
-      1.0, 'Drawer - Center Right', 'Fluffy skein above black skein'),
-    makeObscured('YRN-19', 'Hot pink / magenta', 'Fuzzy / Brushed', 'Likely Mohair or Brushed Alpaca',
-      1.0, 'Drawer - Back Right', 'Wide white paper band visible; sealed in plastic in photo 3'),
-    makeUnlabeled('YRN-20', 'Royal / cobalt blue', 'Fuzzy / Brushed', 'Likely Mohair or Brushed Alpaca',
-      1.0, 'Drawer - Back Center', 'Standing upright at back of drawer'),
-    makeUnlabeled('YRN-21', 'Cream / off-white', 'Fuzzy / Brushed', 'Likely Mohair or Brushed Alpaca',
-      1.0, 'Drawer - Back Right', 'Behind royal blue skein'),
-    makeUnlabeled('YRN-22', 'Off-white / pale cream', 'Fuzzy / Brushed (small ball)', 'Likely Mohair or Brushed Alpaca',
-      1.0, 'Drawer - Back Center', 'Tucked between espresso brown, red Karisma, and yellow fuzzy ball'),
-    makeUnlabeled('YRN-23', 'Pale blush / peach', 'Fuzzy / Brushed', 'Likely Mohair or Brushed Alpaca',
-      1.0, 'Drawer - Center Left', 'Tucked behind Järbo Alpacka Solo and black skein'),
-    makeObscured('YRN-24', 'Medium / milk-chocolate brown', 'Smooth / Medium', 'Unknown',
-      1.0, 'Drawer - Center', 'Tan/grey paper band wrapped underneath'),
-    makeUnlabeled('YRN-25', 'Deep espresso brown', 'Smooth / Small ball', 'Unknown',
-      1.0, 'Drawer - Center Left', 'Tucked between light beige and medium brown'),
-    makeUnlabeled('YRN-26', 'Light beige / oat', 'Smooth / Loosely wound', 'Unknown',
-      1.0, 'Drawer - Mid Left', 'Along left edge in front of red Karisma'),
-    makeUnlabeled('YRN-27', 'Dusty rose / pink', 'Mixed (1 smooth tangled + 1 fuzzy/mohair-like)', 'Unknown',
-      2.0, 'Drawer - Far Left', 'Tangled along far-left edge'),
-    makeUnlabeled('YRN-28', 'Slate / dusty blue', 'Smooth / Medium', 'Unknown',
-      1.0, 'Drawer - Center', 'Tucked between medium brown and yellow/ice-blue fuzzy yarns'),
-    makeObscured('YRN-29', 'Pale mint / light sage green', 'Smooth / Medium', 'Unknown',
-      1.0, 'Drawer - Back Center', 'White label with red text visible behind red Karisma & navy'),
-    makeUnlabeled('YRN-30', 'Pale blush / off-white', 'Smooth', 'Unknown',
-      1.0, 'Drawer - Far Back Right', 'Behind mint green skein'),
-    makeObscured('YRN-31', 'Cream / white', 'Smooth', 'Unknown',
-      1.0, 'Drawer - Far Back Left', 'White/red tag peeking out behind navy & red yarns'),
-    makeUnlabeled('YRN-32', 'Dark navy blue', 'Smooth', 'Unknown',
-      2.0, 'Drawer - Far Back Left', '1 ball in corner + 1 smaller ball beside it'),
-    makeUnlabeled('YRN-33', 'Magenta / berry', 'Smooth / Small ball', 'Unknown',
-      1.0, 'Drawer - Far Back Left', 'Tucked between navy and red skeins'),
-    makeUnlabeled('YRN-34', 'Medium grey / slate grey', 'Smooth / Plied (Medium)', 'Unknown',
-      1.0, 'Loose on floor', 'Unlabeled ball photographed on floor (photo 12)'),
-    makeUnlabeled('YRN-35', 'Mustard / golden yellow', 'Smooth / Plied (Medium)', 'Unknown',
-      1.0, 'Loose on floor', 'Unlabeled ball photographed on floor (photo 13)'),
-    makeUnlabeled('YRN-36', 'Pale mint / light icy aqua', 'Smooth / Plied (Medium)', 'Unknown',
-      1.0, 'Loose on floor', 'Unlabeled oval skein photographed on floor (photo 14); distinct from labeled mint ball YRN-29')
+    {
+      id: 'YRN-08', confidence: 'unlabeled', brand: 'Unlabeled', yarnLine: 'Unknown',
+      color: 'Dark / petrol blue', textureWeight: 'Smooth / Medium', quantity: 1,
+      location: 'Loose on floor',
+      notes: 'Photo 1 (royal blue corner in photo 2 may be this same skein under cooler light)'
+    },
+    {
+      id: 'YRN-09', confidence: 'unlabeled', brand: 'Unlabeled', yarnLine: 'Unknown',
+      color: 'Bright red', textureWeight: 'Smooth / Medium', quantity: 1,
+      location: 'Loose on floor', notes: 'Photo 2'
+    },
+    {
+      id: 'YRN-10', confidence: 'unlabeled', brand: 'Unlabeled (likely DROPS)', yarnLine: 'Likely Karisma',
+      color: 'Bright red', textureWeight: 'Smooth / Medium (DK)', fiberContent: 'Likely Wool',
+      quantity: 1, location: 'Drawer - Back Left',
+      notes: 'Unlabeled ball sitting right next to labeled red DROPS Karisma; strong visual match'
+    },
+    {
+      id: 'YRN-11', confidence: 'unlabeled', brand: 'Unlabeled', yarnLine: 'Unknown',
+      color: 'Deep red / burgundy', textureWeight: 'Smooth / Large loose skein', quantity: 1,
+      location: 'Drawer - Front Left', notes: 'Large loose skein'
+    },
+    {
+      id: 'YRN-12', confidence: 'obscured', brand: 'Labeled (obscured)', yarnLine: 'Unknown',
+      color: 'Bright red', textureWeight: 'Smooth / Medium', quantity: 1,
+      location: 'Drawer - Far Right', notes: 'White paper band visible; text obscured'
+    },
+    {
+      id: 'YRN-13', confidence: 'unlabeled', brand: 'Unlabeled', yarnLine: 'Unknown',
+      color: 'Black', textureWeight: 'Smooth / Elongated skein', quantity: 1,
+      location: 'Drawer - Center', notes: 'Separate from the black Sandnes Garn Sunday skein'
+    },
+    {
+      id: 'YRN-14', confidence: 'unlabeled', brand: 'Unlabeled', yarnLine: 'Unknown',
+      color: 'Off-white / cream', textureWeight: 'Smooth / Loosely wound ball', quantity: 1,
+      location: 'Drawer - Front Right', notes: 'Loosely wound ball'
+    },
+    {
+      id: 'YRN-15', confidence: 'unlabeled', brand: 'Unlabeled', yarnLine: 'Unknown',
+      color: 'Light blue', textureWeight: 'Chunky / Plied', quantity: 1,
+      location: 'Drawer - Bottom Right', notes: 'Thick plied yarn in bottom-right corner'
+    },
+    {
+      id: 'YRN-16', confidence: 'unlabeled', brand: 'Unlabeled', yarnLine: 'Unknown',
+      color: 'Pale / butter yellow', textureWeight: 'Smooth / Elongated skein', quantity: 1,
+      location: 'Loose on floor (previously in drawer)',
+      notes: 'Visible in photo 3 (drawer) and photo 15 (close-up on floor); logged once to avoid double-counting'
+    },
+    {
+      id: 'YRN-17', confidence: 'unlabeled', brand: 'Unlabeled', yarnLine: 'Unknown',
+      color: 'Pale / butter yellow', textureWeight: 'Fuzzy / Brushed (mohair/alpaca-like)',
+      fiberContent: 'Likely Mohair or Brushed Alpaca', quantity: 2,
+      location: 'Drawer - Center / Back Center', notes: 'Two separate fuzzy yellow balls confirmed in photos 10–11'
+    },
+    {
+      id: 'YRN-18', confidence: 'unlabeled', brand: 'Unlabeled', yarnLine: 'Unknown',
+      color: 'Ice / pale blue', textureWeight: 'Fuzzy / Brushed (mohair/alpaca-like)',
+      fiberContent: 'Likely Mohair or Brushed Alpaca', quantity: 1,
+      location: 'Drawer - Center Right', notes: 'Fluffy skein above black skein'
+    },
+    {
+      id: 'YRN-19', confidence: 'obscured', brand: 'Labeled (obscured)', yarnLine: 'Unknown',
+      color: 'Hot pink / magenta', textureWeight: 'Fuzzy / Brushed',
+      fiberContent: 'Likely Mohair or Brushed Alpaca', quantity: 1,
+      location: 'Drawer - Back Right', notes: 'Wide white paper band visible; sealed in plastic in photo 3'
+    },
+    {
+      id: 'YRN-20', confidence: 'unlabeled', brand: 'Unlabeled', yarnLine: 'Unknown',
+      color: 'Royal / cobalt blue', textureWeight: 'Fuzzy / Brushed',
+      fiberContent: 'Likely Mohair or Brushed Alpaca', quantity: 1,
+      location: 'Drawer - Back Center', notes: 'Standing upright at back of drawer'
+    },
+    {
+      id: 'YRN-21', confidence: 'unlabeled', brand: 'Unlabeled', yarnLine: 'Unknown',
+      color: 'Cream / off-white', textureWeight: 'Fuzzy / Brushed',
+      fiberContent: 'Likely Mohair or Brushed Alpaca', quantity: 1,
+      location: 'Drawer - Back Right', notes: 'Behind royal blue skein'
+    },
+    {
+      id: 'YRN-22', confidence: 'unlabeled', brand: 'Unlabeled', yarnLine: 'Unknown',
+      color: 'Off-white / pale cream', textureWeight: 'Fuzzy / Brushed (small ball)',
+      fiberContent: 'Likely Mohair or Brushed Alpaca', quantity: 1,
+      location: 'Drawer - Back Center', notes: 'Tucked between espresso brown, red Karisma, and yellow fuzzy ball'
+    },
+    {
+      id: 'YRN-23', confidence: 'unlabeled', brand: 'Unlabeled', yarnLine: 'Unknown',
+      color: 'Pale blush / peach', textureWeight: 'Fuzzy / Brushed',
+      fiberContent: 'Likely Mohair or Brushed Alpaca', quantity: 1,
+      location: 'Drawer - Center Left', notes: 'Tucked behind Järbo Alpacka Solo and black skein'
+    },
+    {
+      id: 'YRN-24', confidence: 'obscured', brand: 'Labeled (obscured)', yarnLine: 'Unknown',
+      color: 'Medium / milk-chocolate brown', textureWeight: 'Smooth / Medium', quantity: 1,
+      location: 'Drawer - Center', notes: 'Tan/grey paper band wrapped underneath'
+    },
+    {
+      id: 'YRN-25', confidence: 'unlabeled', brand: 'Unlabeled', yarnLine: 'Unknown',
+      color: 'Deep espresso brown', textureWeight: 'Smooth / Small ball', quantity: 1,
+      location: 'Drawer - Center Left', notes: 'Tucked between light beige and medium brown'
+    },
+    {
+      id: 'YRN-26', confidence: 'unlabeled', brand: 'Unlabeled', yarnLine: 'Unknown',
+      color: 'Light beige / oat', textureWeight: 'Smooth / Loosely wound', quantity: 1,
+      location: 'Drawer - Mid Left', notes: 'Along left edge in front of red Karisma'
+    },
+    {
+      id: 'YRN-27', confidence: 'unlabeled', brand: 'Unlabeled', yarnLine: 'Unknown',
+      color: 'Dusty rose / pink', textureWeight: 'Mixed (1 smooth tangled + 1 fuzzy/mohair-like)',
+      quantity: 2, location: 'Drawer - Far Left', notes: 'Tangled along far-left edge'
+    },
+    {
+      id: 'YRN-28', confidence: 'unlabeled', brand: 'Unlabeled', yarnLine: 'Unknown',
+      color: 'Slate / dusty blue', textureWeight: 'Smooth / Medium', quantity: 1,
+      location: 'Drawer - Center', notes: 'Tucked between medium brown and yellow/ice-blue fuzzy yarns'
+    },
+    {
+      id: 'YRN-29', confidence: 'obscured', brand: 'Labeled (obscured)', yarnLine: 'Unknown',
+      color: 'Pale mint / light sage green', textureWeight: 'Smooth / Medium', quantity: 1,
+      location: 'Drawer - Back Center', notes: 'White label with red text visible behind red Karisma & navy'
+    },
+    {
+      id: 'YRN-30', confidence: 'unlabeled', brand: 'Unlabeled', yarnLine: 'Unknown',
+      color: 'Pale blush / off-white', textureWeight: 'Smooth', quantity: 1,
+      location: 'Drawer - Far Back Right', notes: 'Behind mint green skein'
+    },
+    {
+      id: 'YRN-31', confidence: 'obscured', brand: 'Labeled (obscured)', yarnLine: 'Unknown',
+      color: 'Cream / white', textureWeight: 'Smooth', quantity: 1,
+      location: 'Drawer - Far Back Left', notes: 'White/red tag peeking out behind navy & red yarns'
+    },
+    {
+      id: 'YRN-32', confidence: 'unlabeled', brand: 'Unlabeled', yarnLine: 'Unknown',
+      color: 'Dark navy blue', textureWeight: 'Smooth', quantity: 2,
+      location: 'Drawer - Far Back Left', notes: '1 ball in corner + 1 smaller ball beside it'
+    },
+    {
+      id: 'YRN-33', confidence: 'unlabeled', brand: 'Unlabeled', yarnLine: 'Unknown',
+      color: 'Magenta / berry', textureWeight: 'Smooth / Small ball', quantity: 1,
+      location: 'Drawer - Far Back Left', notes: 'Tucked between navy and red skeins'
+    },
+    {
+      id: 'YRN-34', confidence: 'unlabeled', brand: 'Unlabeled', yarnLine: 'Unknown',
+      color: 'Medium grey / slate grey', textureWeight: 'Smooth / Plied (Medium)',
+      weightLengthText: 'Unknown', needleText: 'TBD', gaugeText: 'TBD', careInstructions: 'TBD',
+      quantity: 1, location: 'Loose on floor', notes: 'Unlabeled ball photographed on floor (photo 12)'
+    },
+    {
+      id: 'YRN-35', confidence: 'unlabeled', brand: 'Unlabeled', yarnLine: 'Unknown',
+      color: 'Mustard / golden yellow', textureWeight: 'Smooth / Plied (Medium)',
+      weightLengthText: 'Unknown', needleText: 'TBD', gaugeText: 'TBD', careInstructions: 'TBD',
+      quantity: 1, location: 'Loose on floor', notes: 'Unlabeled ball photographed on floor (photo 13)'
+    },
+    {
+      id: 'YRN-36', confidence: 'unlabeled', brand: 'Unlabeled', yarnLine: 'Unknown',
+      color: 'Pale mint / light icy aqua', textureWeight: 'Smooth / Plied (Medium)',
+      weightLengthText: 'Unknown', needleText: 'TBD', gaugeText: 'TBD', careInstructions: 'TBD',
+      quantity: 1, location: 'Loose on floor',
+      notes: 'Unlabeled oval skein photographed on floor (photo 14); distinct from labeled mint ball YRN-29'
+    }
   ];
+
+  return raw.map(makeSeedEntry);
 }
 
 function computeStashSummary(entries) {
@@ -388,23 +518,167 @@ function computeStashSummary(entries) {
   };
 }
 
-function getAvailableGrams(entry) {
+function deriveEntryGrams(entry) {
   if (!entry) return null;
-  if (typeof entry.knownGrams === 'number' && Number.isFinite(entry.knownGrams)) {
-    return Math.round(entry.knownGrams * 100) / 100;
+  if (entry.knownGrams !== null && entry.knownGrams !== undefined && Number.isFinite(Number(entry.knownGrams))) {
+    return Math.round(Number(entry.knownGrams) * 10) / 10;
   }
-  if (typeof entry.skeinGrams === 'number' && Number.isFinite(entry.skeinGrams)) {
-    const qty = Number(entry.quantity) || 0;
-    return Math.round(entry.skeinGrams * qty * 100) / 100;
+  if (entry.skeinGrams !== null && entry.skeinGrams !== undefined && Number.isFinite(Number(entry.skeinGrams))) {
+    const qty = Number(entry.quantity) > 0 ? Number(entry.quantity) : 1;
+    return Math.round(Number(entry.skeinGrams) * qty * 10) / 10;
   }
   return null;
 }
 
+function inferDropsYarnGroup(entry) {
+  const txt = `${entry.textureWeight || ''} ${entry.yarnLine || ''} ${entry.notes || ''}`;
+  const explicit = txt.match(/Yarn Group ([A-F])/i);
+  if (explicit) return explicit[1].toUpperCase();
+  if (Number.isFinite(entry.gaugeSts)) {
+    if (entry.gaugeSts >= 23) return 'A';
+    if (entry.gaugeSts >= 20) return 'B';
+    if (entry.gaugeSts >= 16) return 'C';
+    if (entry.gaugeSts >= 14) return 'D';
+    return 'E';
+  }
+  const low = txt.toLowerCase();
+  if (/fingering|4-ply|sport|3-ply/.test(low)) return 'A';
+  if (/dk|worsted|medium/.test(low)) return 'B';
+  if (/aran/.test(low)) return 'C';
+  if (/chunky|bulky/.test(low)) return 'E';
+  return 'B';
+}
+
+function discoverPatternsForYarn(entry) {
+  const yarnGroup = inferDropsYarnGroup(entry);
+  const brandLow = String(entry.brand || '').toLowerCase();
+  const gaugeSts = Number.isFinite(entry.gaugeSts) ? entry.gaugeSts : (yarnGroup === 'A' ? 26 : 21);
+  const gaugeRows = Number.isFinite(entry.gaugeRows) ? entry.gaugeRows : Math.round(gaugeSts * 1.33);
+  const needleMm = Number.isFinite(entry.needleMm) ? entry.needleMm : (yarnGroup === 'A' ? 3.0 : 4.0);
+  const gaugeLabel = Number.isFinite(entry.gaugeSts)
+    ? `${entry.gaugeSts} sts / ${needleMm} mm`
+    : `est. Yarn Group ${yarnGroup} (~${gaugeSts} sts / ${needleMm} mm)`;
+
+  const dropsGroupParam = { A: '1', B: '2', C: '3', D: '4', E: '5', F: '6' }[yarnGroup] || '2';
+  const ravelryWeight = yarnGroup === 'A' ? 'fingering%7Csport' : yarnGroup === 'B' ? 'dk%7Cworsted' : 'aran%7Cbulky';
+
+  const catalogs = [
+    {
+      id: 'drops-design',
+      publisher: 'DROPS Design',
+      region: 'Norway / International',
+      languages: 'EN, FI, SV, NO, DA + 12 more',
+      url: `https://www.garnstudio.com/search.php?action=browse&yg=${dropsGroupParam}&lang=en`,
+      directMatch: brandLow.includes('drops'),
+      priority: brandLow.includes('drops') ? 1 : 2,
+      matchReason: brandLow.includes('drops')
+        ? `Direct brand match (${entry.brand} ${entry.yarnLine}) — Yarn Group ${yarnGroup} (${gaugeLabel})`
+        : `Yarn Group ${yarnGroup} filter matching ${gaugeLabel}`
+    },
+    {
+      id: 'novita',
+      publisher: 'Novita',
+      region: 'Finland',
+      languages: 'FI, SV, EN',
+      url: 'https://novita.com/en/patterns',
+      directMatch: false,
+      priority: 3,
+      matchReason: `Finnish wool/fingering/DK pattern library compatible with ${gaugeLabel}`
+    },
+    {
+      id: 'filcolana',
+      publisher: 'Filcolana',
+      region: 'Denmark',
+      languages: 'EN, DA, SV, DE, NO',
+      url: 'https://en.filcolana.dk/free.html',
+      directMatch: Number.isFinite(entry.gaugeSts) && Math.abs(entry.gaugeSts - 28) <= 1.5,
+      priority: Number.isFinite(entry.gaugeSts) && Math.abs(entry.gaugeSts - 28) <= 1.5 ? 1 : 4,
+      matchReason: Number.isFinite(entry.gaugeSts) && Math.abs(entry.gaugeSts - 28) <= 1.5
+        ? `Direct gauge match to Filcolana fingering patterns (${gaugeLabel}, incl. Lille Stribe)`
+        : `Free structured Nordic pattern sheets suitable for ${gaugeLabel}`
+    },
+    {
+      id: 'jarbo',
+      publisher: 'Järbo',
+      region: 'Sweden',
+      languages: 'SV, EN, NO, DA',
+      url: 'https://www.jarbo.se/jmonster',
+      directMatch: brandLow.includes('järbo') || brandLow.includes('jarbo'),
+      priority: (brandLow.includes('järbo') || brandLow.includes('jarbo')) ? 1 : 5,
+      matchReason: (brandLow.includes('järbo') || brandLow.includes('jarbo'))
+        ? `Direct brand match (${entry.brand} ${entry.yarnLine}) — free Nordic PDFs at ${gaugeLabel}`
+        : `Thousands of free Nordic PDF sheets matching ${gaugeLabel}`
+    },
+    {
+      id: 'house-of-yarn',
+      publisher: 'House of Yarn',
+      region: 'Norway',
+      languages: 'NO, EN',
+      url: 'https://www.houseofyarn.no/gb/en/oppskrifter-1',
+      directMatch: /alpaca|merino/i.test(entry.fiberContent || ''),
+      priority: 6,
+      matchReason: `Norwegian wool & alpaca yokes (Dale Garn / Du Store Alpakka) matching ${gaugeLabel}`
+    },
+    {
+      id: 'ravelry',
+      publisher: 'Ravelry',
+      region: 'Global Index',
+      languages: 'Multi-language',
+      url: `https://www.ravelry.com/patterns/search#craft=knitting&weight=${ravelryWeight}&availability=free`,
+      directMatch: false,
+      priority: 7,
+      matchReason: `Cross-publisher search filtered by Yarn Group ${yarnGroup} (${gaugeLabel})`
+    }
+  ];
+
+  catalogs.sort((a, b) => a.priority - b.priority);
+
+  let suggestedPublisher = 'DROPS Design';
+  if (brandLow.includes('sandnes')) suggestedPublisher = 'Sandnes Garn';
+  else if (brandLow.includes('järbo') || brandLow.includes('jarbo')) suggestedPublisher = 'Järbo';
+  else if (brandLow.includes('drops')) suggestedPublisher = 'DROPS Design';
+  else if (Number.isFinite(entry.gaugeSts) && Math.abs(entry.gaugeSts - 28) <= 1.5) suggestedPublisher = 'Filcolana';
+
+  const labelShort = entry.confidence === 'confirmed'
+    ? `${entry.brand} ${entry.yarnLine}`
+    : `${entry.color}`;
+
+  return {
+    entryId: entry.id,
+    entrySummary: {
+      id: entry.id,
+      label: labelShort,
+      color: entry.color,
+      textureWeight: entry.textureWeight,
+      confidence: entry.confidence,
+      gaugeText: entry.gaugeText,
+      needleText: entry.needleText,
+      metersPerGram: entry.metersPerGram
+    },
+    yarnGroup,
+    catalogs,
+    launchDefaults: {
+      prelinkStashEntryId: entry.id,
+      gaugeStsPer10cm: gaugeSts,
+      gaugeRowsPer10cm: gaugeRows,
+      needleMm,
+      edgeNeedleMm: Math.max(1.5, Math.round((needleMm - 0.5) * 10) / 10),
+      yarnWeightGroup: `Yarn Group ${yarnGroup} (${entry.textureWeight || 'DK'})`,
+      suggestedPublisher,
+      suggestedParametricTitle: `${labelShort} Raglan`,
+      suggestedImportTitle: `${suggestedPublisher} ${labelShort} Project`
+    }
+  };
+}
+
 module.exports = {
-  REFERENCE_YARNS,
-  REFERENCE_BY_ID,
-  findReferenceYarn,
-  createSeededStash,
+  NORDIC_REFERENCE_CATALOG,
+  getReferenceById,
+  resolveYarnSwatch,
+  makeSeedEntry,
+  buildSeedStashEntries,
   computeStashSummary,
-  getAvailableGrams
+  deriveEntryGrams,
+  inferDropsYarnGroup,
+  discoverPatternsForYarn
 };

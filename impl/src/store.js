@@ -1,741 +1,897 @@
 'use strict';
 
-const fs = require('node:fs');
-const path = require('node:path');
+const fs = require('fs');
+const path = require('path');
 const {
-  REFERENCE_YARNS,
-  findReferenceYarn,
-  createSeededStash,
+  NORDIC_REFERENCE_CATALOG,
+  getReferenceById,
+  resolveYarnSwatch,
+  buildSeedStashEntries,
   computeStashSummary,
-  getAvailableGrams
+  deriveEntryGrams,
+  discoverPatternsForYarn
 } = require('./catalog');
-const { LILLE_STRIBE_6M, buildTimeline, computeYarnBudget } = require('./pattern');
+const {
+  PARAMETRIC_SIZE_PRESETS,
+  buildProjectTimeline,
+  computeYarnBudget
+} = require('./pattern');
+const {
+  PATTERN_PUBLISHERS,
+  createPinnedLilleStribeProject,
+  validateAndBuildParametricProject,
+  validateAndBuildImportedProject,
+  summarizeProject
+} = require('./projects');
 
-const VALID_MODES = new Set(['active', 'planning', 'stash']);
-const VALID_CONFIDENCES = new Set(['confirmed', 'partial', 'obscured', 'unlabeled']);
+const VALID_MODES = new Set(['active', 'planning', 'stash', 'projects']);
+const VALID_CONFIDENCE = new Set(['confirmed', 'partial', 'obscured', 'unlabeled']);
 const VALID_ROLES = new Set(['main', 'stripe', 'trim']);
-const MAX_STEP = 233;
 
-class DomainError extends Error {
-  constructor(statusCode, code, message) {
-    super(message);
-    this.statusCode = statusCode;
-    this.code = code;
-  }
+function clampInt(val, min, max, fallback) {
+  const n = Math.round(Number(val));
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, n));
 }
 
-function clamp(val, min, max) {
-  return Math.max(min, Math.min(max, val));
+function clampNonNeg(val, fallback) {
+  const n = Number(val);
+  if (!Number.isFinite(n) || n < 0) return fallback;
+  return Math.round(n * 10) / 10;
 }
 
-function defaultSession() {
+function normalizeStashEntry(raw) {
+  const swatch = resolveYarnSwatch(raw.color, raw.textureWeight);
   return {
-    mode: 'active',
-    locked: true,
-    currentStep: 1,
-    mainRows: 10,
-    stripeRows: 2,
+    id: String(raw.id),
+    confidence: VALID_CONFIDENCE.has(raw.confidence) ? raw.confidence : 'unlabeled',
+    brand: String(raw.brand || 'Unlabeled'),
+    yarnLine: String(raw.yarnLine || 'Unknown'),
+    color: String(raw.color || 'Unknown'),
+    textureWeight: String(raw.textureWeight || 'Smooth'),
+    fiberContent: String(raw.fiberContent || 'Unknown'),
+    weightLengthText: String(raw.weightLengthText || '—'),
+    skeinGrams: raw.skeinGrams !== null && raw.skeinGrams !== undefined && Number.isFinite(Number(raw.skeinGrams)) ? Number(raw.skeinGrams) : null,
+    skeinMeters: raw.skeinMeters !== null && raw.skeinMeters !== undefined && Number.isFinite(Number(raw.skeinMeters)) ? Number(raw.skeinMeters) : null,
+    metersPerGram: raw.metersPerGram !== null && raw.metersPerGram !== undefined && Number.isFinite(Number(raw.metersPerGram)) ? Number(raw.metersPerGram) : null,
+    knownGrams: raw.knownGrams !== null && raw.knownGrams !== undefined && Number.isFinite(Number(raw.knownGrams)) && Number(raw.knownGrams) >= 0 ? Math.round(Number(raw.knownGrams) * 10) / 10 : null,
+    needleMm: raw.needleMm !== null && raw.needleMm !== undefined && Number.isFinite(Number(raw.needleMm)) ? Number(raw.needleMm) : null,
+    needleText: String(raw.needleText || '—'),
+    gaugeSts: raw.gaugeSts !== null && raw.gaugeSts !== undefined && Number.isFinite(Number(raw.gaugeSts)) ? Number(raw.gaugeSts) : null,
+    gaugeRows: raw.gaugeRows !== null && raw.gaugeRows !== undefined && Number.isFinite(Number(raw.gaugeRows)) ? Number(raw.gaugeRows) : null,
+    gaugeText: String(raw.gaugeText || '—'),
+    careInstructions: String(raw.careInstructions || '—'),
+    quantity: Number.isFinite(Number(raw.quantity)) && Number(raw.quantity) > 0 ? Math.round(Number(raw.quantity) * 100) / 100 : 1,
+    location: String(raw.location || 'Unspecified'),
+    productUrl: String(raw.productUrl || ''),
+    retailerUrl: String(raw.retailerUrl || ''),
+    notes: String(raw.notes || ''),
+    referenceId: raw.referenceId || null,
+    swatchHex: swatch.hex,
+    swatchRim: swatch.rim,
+    isFuzzy: swatch.isFuzzy
+  };
+}
+
+function normalizeProject(raw, validStashIds) {
+  const isPinned = raw.id === 'lille-stribe-6m' || Boolean(raw.pinned);
+  const base = isPinned ? createPinnedLilleStribeProject() : {};
+  const kind = isPinned ? 'pinned_preset' : (raw.kind === 'parametric_raglan' ? 'parametric_raglan' : 'imported_pattern');
+
+  const proj = {
+    ...base,
+    id: isPinned ? 'lille-stribe-6m' : String(raw.id),
+    pinned: isPinned,
+    kind,
+    title: isPinned ? 'Lille Stribe (6m)' : String(raw.title || 'Untitled Project').trim(),
+    sizeLabel: String(raw.sizeLabel || base.sizeLabel || 'Custom'),
+    publisher: String(raw.publisher || base.publisher || 'Personal Notes'),
+    sourceLink: String(raw.sourceLink || base.sourceLink || ''),
+    yarnWeightGroup: String(raw.yarnWeightGroup || base.yarnWeightGroup || ''),
+    gaugeStsPer10cm: Number.isFinite(Number(raw.gaugeStsPer10cm)) && Number(raw.gaugeStsPer10cm) > 0 ? Number(raw.gaugeStsPer10cm) : (base.gaugeStsPer10cm || 28),
+    gaugeRowsPer10cm: Number.isFinite(Number(raw.gaugeRowsPer10cm)) && Number(raw.gaugeRowsPer10cm) > 0 ? Number(raw.gaugeRowsPer10cm) : (base.gaugeRowsPer10cm || 36),
+    needleMm: Number.isFinite(Number(raw.needleMm)) && Number(raw.needleMm) > 0 ? Number(raw.needleMm) : (base.needleMm || 3.0),
+    edgeNeedleMm: Number.isFinite(Number(raw.edgeNeedleMm)) && Number(raw.edgeNeedleMm) > 0 ? Number(raw.edgeNeedleMm) : (base.edgeNeedleMm || 2.5),
+    mainRows: clampInt(raw.mainRows, 2, 14, 10),
+    stripeRows: clampInt(raw.stripeRows, 1, 6, 2),
+    locked: typeof raw.locked === 'boolean' ? raw.locked : true,
     onHand: {
-      main: 80,
-      stripe: 20,
-      trim: 15
+      main: clampNonNeg(raw.onHand && raw.onHand.main, isPinned ? 80 : 150),
+      stripe: clampNonNeg(raw.onHand && raw.onHand.stripe, isPinned ? 20 : 50),
+      trim: clampNonNeg(raw.onHand && raw.onHand.trim, isPinned ? 15 : 25)
     },
-    lastUndoStep: null
+    preLinkOnHand: {
+      main: clampNonNeg(raw.preLinkOnHand && raw.preLinkOnHand.main, clampNonNeg(raw.onHand && raw.onHand.main, isPinned ? 80 : 150)),
+      stripe: clampNonNeg(raw.preLinkOnHand && raw.preLinkOnHand.stripe, clampNonNeg(raw.onHand && raw.onHand.stripe, isPinned ? 20 : 50)),
+      trim: clampNonNeg(raw.preLinkOnHand && raw.preLinkOnHand.trim, clampNonNeg(raw.onHand && raw.onHand.trim, isPinned ? 15 : 25))
+    },
+    roleLinks: {
+      main: raw.roleLinks && raw.roleLinks.main && (!validStashIds || validStashIds.has(raw.roleLinks.main)) ? raw.roleLinks.main : null,
+      stripe: raw.roleLinks && raw.roleLinks.stripe && (!validStashIds || validStashIds.has(raw.roleLinks.stripe)) ? raw.roleLinks.stripe : null,
+      trim: raw.roleLinks && raw.roleLinks.trim && (!validStashIds || validStashIds.has(raw.roleLinks.trim)) ? raw.roleLinks.trim : null
+    },
+    lastUndoStep: Number.isInteger(raw.lastUndoStep) && raw.lastUndoStep >= 1 ? raw.lastUndoStep : null,
+    createdAt: raw.createdAt || new Date().toISOString()
   };
-}
 
-function defaultRoleLinks() {
-  return {
-    main: null,
-    stripe: null,
-    trim: null
-  };
-}
-
-function sanitizeLoadedSession(raw) {
-  const base = defaultSession();
-  if (!raw || typeof raw !== 'object') return base;
-
-  const mode = VALID_MODES.has(raw.mode) ? raw.mode : base.mode;
-  const locked = typeof raw.locked === 'boolean' ? raw.locked : base.locked;
-  const currentStep = Number.isFinite(Number(raw.currentStep))
-    ? clamp(Math.round(Number(raw.currentStep)), 1, MAX_STEP)
-    : base.currentStep;
-  const mainRows = Number.isFinite(Number(raw.mainRows))
-    ? clamp(Math.round(Number(raw.mainRows)), 2, 14)
-    : base.mainRows;
-  const stripeRows = Number.isFinite(Number(raw.stripeRows))
-    ? clamp(Math.round(Number(raw.stripeRows)), 1, 6)
-    : base.stripeRows;
-
-  const onHand = { ...base.onHand };
-  if (raw.onHand && typeof raw.onHand === 'object') {
-    for (const k of ['main', 'stripe', 'trim']) {
-      const n = Number(raw.onHand[k]);
-      if (Number.isFinite(n) && n >= 0) {
-        onHand[k] = Math.round(n * 100) / 100;
-      }
-    }
+  if (kind === 'parametric_raglan') {
+    proj.parametricConfig = raw.parametricConfig || {
+      sizePreset: 'adult_m',
+      gaugeStsPer10cm: proj.gaugeStsPer10cm,
+      gaugeRowsPer10cm: proj.gaugeRowsPer10cm,
+      needleMm: proj.needleMm,
+      edgeNeedleMm: proj.edgeNeedleMm
+    };
+  }
+  if (kind === 'imported_pattern') {
+    proj.importedSections = Array.isArray(raw.importedSections) && raw.importedSections.length > 0
+      ? raw.importedSections
+      : [{ name: 'Main', rowCount: 10, colorRole: 'main', instructions: 'Work pattern.' }];
   }
 
-  let lastUndoStep = null;
-  if (raw.lastUndoStep !== null && raw.lastUndoStep !== undefined) {
-    const u = Number(raw.lastUndoStep);
-    if (Number.isFinite(u) && u >= 1 && u <= MAX_STEP) {
-      lastUndoStep = Math.round(u);
-    }
+  const tl = buildProjectTimeline(proj);
+  const maxStep = Math.max(1, tl.steps.length);
+  proj.currentStep = clampInt(raw.currentStep, 1, maxStep, 1);
+  if (proj.lastUndoStep !== null && (proj.lastUndoStep < 1 || proj.lastUndoStep > maxStep)) {
+    proj.lastUndoStep = null;
+  }
+  return proj;
+}
+
+class WorkspaceStore {
+  constructor(dataFile) {
+    this.dataFile = dataFile || process.env.NEULOA_DATA_FILE || path.join(__dirname, '..', 'data', 'workspace.json');
+    this.persistenceWarning = false;
+    this.state = this._loadOrSeed();
   }
 
-  return { mode, locked, currentStep, mainRows, stripeRows, onHand, lastUndoStep };
-}
-
-function normalizeStashEntry(e) {
-  const confidence = VALID_CONFIDENCES.has(e.confidence) ? e.confidence : 'unlabeled';
-  return {
-    id: String(e.id).trim(),
-    confidence,
-    brand: typeof e.brand === 'string' && e.brand.trim() ? e.brand.trim() : (confidence === 'obscured' ? 'Labeled (obscured)' : 'Unlabeled'),
-    yarnLine: typeof e.yarnLine === 'string' && e.yarnLine.trim() ? e.yarnLine.trim() : 'Unknown',
-    color: String(e.color || '').trim(),
-    textureWeight: String(e.textureWeight || 'Smooth / Medium').trim(),
-    fiberContent: typeof e.fiberContent === 'string' && e.fiberContent.trim() ? e.fiberContent.trim() : 'Unknown',
-    skeinGrams: typeof e.skeinGrams === 'number' && Number.isFinite(e.skeinGrams) && e.skeinGrams > 0 ? e.skeinGrams : null,
-    skeinMeters: typeof e.skeinMeters === 'number' && Number.isFinite(e.skeinMeters) && e.skeinMeters > 0 ? e.skeinMeters : null,
-    metersPerGram: typeof e.metersPerGram === 'number' && Number.isFinite(e.metersPerGram) && e.metersPerGram > 0 ? e.metersPerGram : null,
-    weightLengthLabel: typeof e.weightLengthLabel === 'string' && e.weightLengthLabel.trim() ? e.weightLengthLabel.trim() : 'Unknown',
-    knownGrams: typeof e.knownGrams === 'number' && Number.isFinite(e.knownGrams) && e.knownGrams >= 0 ? Math.round(e.knownGrams * 100) / 100 : null,
-    needleLabel: typeof e.needleLabel === 'string' && e.needleLabel.trim() ? e.needleLabel.trim() : null,
-    gaugeSts: typeof e.gaugeSts === 'number' && Number.isFinite(e.gaugeSts) && e.gaugeSts > 0 ? e.gaugeSts : null,
-    gaugeLabel: typeof e.gaugeLabel === 'string' && e.gaugeLabel.trim() ? e.gaugeLabel.trim() : null,
-    careInstructions: typeof e.careInstructions === 'string' && e.careInstructions.trim() ? e.careInstructions.trim() : null,
-    quantity: Math.round(Number(e.quantity) * 100) / 100,
-    location: String(e.location || '').trim(),
-    referenceCatalogId: typeof e.referenceCatalogId === 'string' && e.referenceCatalogId.trim() ? e.referenceCatalogId.trim() : null,
-    sourceUrl: typeof e.sourceUrl === 'string' && e.sourceUrl.trim() ? e.sourceUrl.trim() : null,
-    retailerUrl: typeof e.retailerUrl === 'string' && e.retailerUrl.trim() ? e.retailerUrl.trim() : null,
-    notes: typeof e.notes === 'string' ? e.notes.trim() : ''
-  };
-}
-
-function nextYrnId(entries) {
-  let maxNum = 0;
-  for (const e of entries) {
-    const m = /^YRN-(\d+)$/i.exec(e.id || '');
-    if (m) {
-      const n = parseInt(m[1], 10);
-      if (n > maxNum) maxNum = n;
-    }
-  }
-  const next = maxNum + 1;
-  return `YRN-${String(next).padStart(2, '0')}`;
-}
-
-function applyReferenceToEntry(entry, ref) {
-  entry.confidence = 'confirmed';
-  entry.brand = ref.brand;
-  entry.yarnLine = ref.yarnLine;
-  entry.textureWeight = ref.textureWeight;
-  entry.fiberContent = ref.fiberContent;
-  entry.skeinGrams = ref.skeinGrams;
-  entry.skeinMeters = ref.skeinMeters;
-  entry.metersPerGram = ref.metersPerGram;
-  entry.weightLengthLabel = ref.weightLengthLabel;
-  entry.needleLabel = ref.needleLabel;
-  entry.gaugeSts = ref.gaugeSts;
-  entry.gaugeLabel = ref.gaugeLabel;
-  entry.careInstructions = ref.careInstructions;
-  entry.referenceCatalogId = ref.catalogId;
-  entry.sourceUrl = ref.sourceUrl;
-  entry.retailerUrl = ref.retailerUrl;
-}
-
-class NeuloaStore {
-  constructor(dataFilePath) {
-    this.dataFilePath = dataFilePath || process.env.NEULOA_DATA_FILE || path.join(__dirname, '..', 'data', 'neuloa-workspace.json');
-    this.persistenceAvailable = true;
-    this.persistenceWarning = null;
-    this.session = defaultSession();
-    this.roleLinks = defaultRoleLinks();
-    this.stashEntries = createSeededStash();
-    this._load();
+  _freshWorkspace() {
+    const pinned = createPinnedLilleStribeProject();
+    return {
+      version: 2,
+      activeMode: 'active',
+      activeProjectId: pinned.id,
+      projects: [pinned],
+      stashEntries: buildSeedStashEntries()
+    };
   }
 
-  _load() {
+  _loadOrSeed() {
     try {
-      if (!fs.existsSync(this.dataFilePath)) {
-        this._save();
-        return;
-      }
-      const rawText = fs.readFileSync(this.dataFilePath, 'utf8');
-      if (!rawText.trim()) {
-        this._save();
-        return;
-      }
-      const parsed = JSON.parse(rawText);
-      this.session = sanitizeLoadedSession(parsed.session);
-      if (Array.isArray(parsed.stashEntries) && parsed.stashEntries.length > 0) {
-        const seen = new Set();
-        const valid = [];
-        for (const item of parsed.stashEntries) {
-          if (!item || typeof item !== 'object' || !item.id || seen.has(item.id)) continue;
-          const q = Number(item.quantity);
-          if (!Number.isFinite(q) || q <= 0) continue;
-          if (!String(item.color || '').trim() || !String(item.location || '').trim()) continue;
-          seen.add(item.id);
-          valid.push(normalizeStashEntry(item));
-        }
-        this.stashEntries = valid.length > 0 ? valid : createSeededStash();
-      } else {
-        this.stashEntries = createSeededStash();
-      }
-      const byId = new Set(this.stashEntries.map(e => e.id));
-      const links = defaultRoleLinks();
-      if (parsed.roleLinks && typeof parsed.roleLinks === 'object') {
-        for (const role of ['main', 'stripe', 'trim']) {
-          const id = parsed.roleLinks[role];
-          if (typeof id === 'string' && byId.has(id)) {
-            links[role] = id;
+      if (fs.existsSync(this.dataFile)) {
+        const text = fs.readFileSync(this.dataFile, 'utf8');
+        const parsed = JSON.parse(text);
+        if (parsed && typeof parsed === 'object' && Array.isArray(parsed.stashEntries) && Array.isArray(parsed.projects)) {
+          const stashEntries = parsed.stashEntries.map(normalizeStashEntry);
+          const stashIds = new Set(stashEntries.map((e) => e.id));
+          let projects = parsed.projects.map((p) => normalizeProject(p, stashIds));
+          if (!projects.some((p) => p.id === 'lille-stribe-6m')) {
+            projects.unshift(createPinnedLilleStribeProject());
           }
+          const activeProjectId = projects.some((p) => p.id === parsed.activeProjectId)
+            ? parsed.activeProjectId
+            : 'lille-stribe-6m';
+          const activeMode = VALID_MODES.has(parsed.activeMode) ? parsed.activeMode : 'active';
+          return { version: 2, activeMode, activeProjectId, projects, stashEntries };
         }
       }
-      this.roleLinks = links;
-    } catch (err) {
-      this.session = defaultSession();
-      this.roleLinks = defaultRoleLinks();
-      this.stashEntries = createSeededStash();
-      this._save();
+    } catch {
+      // Fall through to clean seed on corrupt file
     }
+    const fresh = this._freshWorkspace();
+    this._persist(fresh);
+    return fresh;
   }
 
-  _save() {
+  _persist(ws = this.state) {
     try {
-      const dir = path.dirname(this.dataFilePath);
+      const dir = path.dirname(this.dataFile);
       fs.mkdirSync(dir, { recursive: true });
-      const payload = JSON.stringify({
-        format: 'neuloa-workspace-snapshot',
-        formatVersion: 1,
-        savedAt: new Date().toISOString(),
-        session: this.session,
-        roleLinks: this.roleLinks,
-        stashEntries: this.stashEntries
-      }, null, 2);
-      const tmp = `${this.dataFilePath}.tmp.${process.pid}.${Date.now()}`;
-      fs.writeFileSync(tmp, payload, 'utf8');
-      fs.renameSync(tmp, this.dataFilePath);
-      this.persistenceAvailable = true;
-      this.persistenceWarning = null;
-    } catch (err) {
-      this.persistenceAvailable = false;
-      this.persistenceWarning = `Persistence unavailable: ${err.message}`;
+      const tmp = `${this.dataFile}.${process.pid}.${Date.now()}.tmp`;
+      fs.writeFileSync(tmp, JSON.stringify(ws, null, 2), 'utf8');
+      fs.renameSync(tmp, this.dataFile);
+      this.persistenceWarning = false;
+    } catch {
+      this.persistenceWarning = true;
     }
   }
 
-  _stashMap() {
-    return new Map(this.stashEntries.map(e => [e.id, e]));
+  getActiveProject() {
+    let proj = this.state.projects.find((p) => p.id === this.state.activeProjectId);
+    if (!proj) {
+      proj = this.state.projects[0];
+      this.state.activeProjectId = proj.id;
+    }
+    return proj;
   }
 
-  _timeline() {
-    return buildTimeline(LILLE_STRIBE_6M, this.session.mainRows, this.session.stripeRows);
-  }
-
-  getState() {
-    const { steps, meta } = this._timeline();
-    const activeStep = steps[clamp(this.session.currentStep, 1, steps.length) - 1];
-    const stashById = this._stashMap();
-    const budget = computeYarnBudget(steps, this.session.onHand, this.roleLinks, stashById, LILLE_STRIBE_6M);
-    const stashSummary = computeStashSummary(this.stashEntries);
+  getDerivedState() {
+    const proj = this.getActiveProject();
+    const tl = buildProjectTimeline(proj);
+    const totalSteps = tl.steps.length;
+    proj.currentStep = clampInt(proj.currentStep, 1, totalSteps, 1);
+    const step = tl.steps[proj.currentStep - 1];
+    const budget = computeYarnBudget(proj, tl.steps, this.state.stashEntries);
+    const stashSummary = computeStashSummary(this.state.stashEntries);
+    const projectsSummary = this.state.projects.map((p) =>
+      summarizeProject(p, this.state.stashEntries, this.state.activeProjectId)
+    );
+    const activeProjectSummary = projectsSummary.find((p) => p.id === proj.id);
 
     return {
-      pattern: LILLE_STRIBE_6M,
-      session: {
-        ...this.session,
-        onHand: { ...this.session.onHand }
-      },
-      roleLinks: { ...this.roleLinks },
-      meta,
-      activeStep,
+      mode: this.state.activeMode,
+      activeProjectId: proj.id,
+      activeProject: activeProjectSummary,
+      currentStep: proj.currentStep,
+      totalSteps,
+      totalStitches: budget.totalSts,
+      locked: Boolean(proj.locked),
+      mainRows: proj.mainRows,
+      stripeRows: proj.stripeRows,
+      onHand: { ...proj.onHand },
+      roleLinks: { ...proj.roleLinks },
+      lastUndoStep: proj.lastUndoStep,
+      step,
+      sections: tl.sections,
+      stripeSummary: tl.stripeSummary,
+      cleanEnding: tl.cleanEnding,
       budget,
+      garmentSpec: tl.garmentSpec,
       stashSummary,
-      persistenceAvailable: this.persistenceAvailable,
+      projectsCount: projectsSummary.length,
       persistenceWarning: this.persistenceWarning
     };
   }
 
   getSteps() {
-    const { steps, meta } = this._timeline();
+    const proj = this.getActiveProject();
+    const tl = buildProjectTimeline(proj);
     return {
-      totalSteps: steps.length,
-      totalStitches: meta.totalStitches,
-      mainRows: this.session.mainRows,
-      stripeRows: this.session.stripeRows,
-      steps
+      projectId: proj.id,
+      title: proj.title,
+      kind: proj.kind,
+      totalSteps: tl.steps.length,
+      sections: tl.sections,
+      steps: tl.steps
     };
   }
 
-  getStashInventory() {
-    const summary = computeStashSummary(this.stashEntries);
-    const entries = this.stashEntries.map(e => ({
-      ...e,
-      availableGrams: getAvailableGrams(e),
-      gaugeMatch3mm: typeof e.gaugeSts === 'number' && Math.abs(e.gaugeSts - LILLE_STRIBE_6M.gaugeSts) <= 1.5
-    }));
+  getStashPayload() {
     return {
-      summary,
-      entries,
-      referenceCatalog: REFERENCE_YARNS
+      entries: this.state.stashEntries,
+      summary: computeStashSummary(this.state.stashEntries),
+      referenceCatalog: NORDIC_REFERENCE_CATALOG
     };
   }
 
-  switchMode(mode) {
+  getProjectsPayload() {
+    return {
+      activeProjectId: this.state.activeProjectId,
+      projects: this.state.projects.map((p) =>
+        summarizeProject(p, this.state.stashEntries, this.state.activeProjectId)
+      ),
+      sizePresets: Object.values(PARAMETRIC_SIZE_PRESETS),
+      publishers: PATTERN_PUBLISHERS
+    };
+  }
+
+  setMode(mode) {
     if (!VALID_MODES.has(mode)) {
-      throw new DomainError(400, 'InvalidMode', 'Mode must be active, planning, or stash.');
+      return { status: 400, error: 'Mode must be active, planning, stash, or projects.' };
     }
-    this.session.mode = mode;
-    this._save();
-    return {
-      message: `Mode: ${mode}.`,
-      state: this.getState()
-    };
-  }
-
-  toggleLock(locked) {
-    if (typeof locked !== 'boolean') {
-      throw new DomainError(400, 'InvalidLock', 'Lock state must be a boolean.');
-    }
-    this.session.locked = locked;
-    this._save();
-    return {
-      message: `Touch lock ${locked ? 'enabled' : 'disabled'}.`,
-      state: this.getState()
-    };
+    this.state.activeMode = mode;
+    this._persist();
+    return { status: 200, message: `Mode: ${mode}.`, state: this.getDerivedState() };
   }
 
   stepRow(delta) {
     const d = Number(delta);
-    if (d !== 1 && d !== -1) {
-      throw new DomainError(400, 'InvalidDelta', 'Step delta must be -1 or 1.');
+    if (d !== -1 && d !== 1) {
+      return { status: 400, error: 'Step delta must be -1 or 1.' };
     }
-    this.session.currentStep = clamp(this.session.currentStep + d, 1, MAX_STEP);
-    // P3: auto-clear Undo banner after a subsequent single step
-    this.session.lastUndoStep = null;
-    this._save();
+    const proj = this.getActiveProject();
+    const tl = buildProjectTimeline(proj);
+    const total = tl.steps.length;
+    proj.currentStep = Math.max(1, Math.min(total, proj.currentStep + d));
+    // Auto-clear Undo banner after a subsequent single step (P3)
+    proj.lastUndoStep = null;
+    this._persist();
+    return { status: 200, message: `Step ${proj.currentStep} / ${total}`, state: this.getDerivedState() };
+  }
+
+  toggleLock(locked) {
+    if (typeof locked !== 'boolean') {
+      return { status: 400, error: 'locked must be a boolean.' };
+    }
+    const proj = this.getActiveProject();
+    proj.locked = locked;
+    this._persist();
     return {
-      message: `Step ${this.session.currentStep} / ${MAX_STEP}`,
-      state: this.getState()
+      status: 200,
+      message: `Touch lock ${locked ? 'enabled' : 'disabled'}.`,
+      state: this.getDerivedState()
     };
   }
 
-  setStripeRhythm(mainRowsRaw, stripeRowsRaw) {
-    if (this.session.mode === 'active' && this.session.locked) {
-      throw new DomainError(409, 'Locked', 'Unlock or switch to Planning Mode to edit stripes.');
+  jumpToStep(body) {
+    const proj = this.getActiveProject();
+    if (proj.locked) {
+      return { status: 409, error: 'Unlock the timeline to jump to another step.' };
     }
-    const mainRows = Number(mainRowsRaw);
-    const stripeRows = Number(stripeRowsRaw);
-    if (!Number.isInteger(mainRows) || !Number.isInteger(stripeRows) ||
-        mainRows < 2 || mainRows > 14 || stripeRows < 1 || stripeRows > 6) {
-      throw new DomainError(400, 'OutOfRange', 'Main rows must be 2 to 14 and Stripe rows must be 1 to 6.');
+    const tl = buildProjectTimeline(proj);
+    const total = tl.steps.length;
+    const rawStep = Number(body && body.step);
+    if (!Number.isFinite(rawStep)) {
+      return { status: 400, error: 'Step must be a valid integer.' };
     }
-    this.session.mainRows = mainRows;
-    this.session.stripeRows = stripeRows;
-    this._save();
-    return {
-      message: `${mainRows} Main / ${stripeRows} Stripe.`,
-      state: this.getState()
-    };
-  }
+    const clamped = Math.max(1, Math.min(total, Math.round(rawStep)));
+    const source = String((body && body.source) || '').toLowerCase();
+    const confirmed = Boolean(body && body.confirmed);
 
-  setStashOnHand(patch) {
-    if (!patch || typeof patch !== 'object') {
-      throw new DomainError(400, 'InvalidStash', 'Provide numeric on-hand grams for main, stripe, or trim.');
-    }
-    const updates = {};
-    for (const key of ['main', 'stripe', 'trim']) {
-      if (patch[key] === undefined) continue;
-      if (patch[key] === null || patch[key] === '') {
-        throw new DomainError(400, 'NegativeWeight', 'On-hand grams cannot be negative or empty.');
-      }
-      const val = Number(patch[key]);
-      if (!Number.isFinite(val) || val < 0) {
-        throw new DomainError(400, 'NegativeWeight', 'On-hand grams cannot be negative.');
-      }
-      updates[key] = Math.round(val * 100) / 100;
-    }
-    if (Object.keys(updates).length === 0) {
-      throw new DomainError(400, 'InvalidStash', 'No on-hand gram roles were provided.');
-    }
-    // Merge only supplied roles so concurrent/rapid edits across different roles never clobber each other (P8)
-    this.session.onHand = {
-      ...this.session.onHand,
-      ...updates
-    };
-    this._save();
-    return {
-      message: 'Yarn budget updated (4.2 m/g calibration).',
-      state: this.getState()
-    };
-  }
+    const isResetOrFinish =
+      source === 'reset' ||
+      source === 'finish' ||
+      Boolean(body && body.requireConfirm) ||
+      (!source && (clamped === 1 || clamped === total) && proj.currentStep !== clamped);
 
-  jumpToStep(stepRaw, confirmed = false, source = 'direct') {
-    if (this.session.locked) {
-      throw new DomainError(409, 'Locked', 'Unlock the timeline to jump to another step.');
-    }
-    const step = Number(stepRaw);
-    if (!Number.isInteger(step) || step < 1 || step > MAX_STEP) {
-      throw new DomainError(400, 'OutOfRange', `Step must be an integer between 1 and ${MAX_STEP}.`);
-    }
-    const isDestructiveTarget = (source === 'reset' || source === 'finish') ||
-      (source === 'direct' && (step === 1 || step === MAX_STEP) && step !== this.session.currentStep);
-    if (isDestructiveTarget && confirmed !== true) {
-      throw new DomainError(409, 'ConfirmationRequired', 'Confirm Reset or Finish before overwriting your row position.');
-    }
-
-    const previousStep = this.session.currentStep;
-    if (step !== previousStep) {
-      this.session.lastUndoStep = previousStep;
-      this.session.currentStep = step;
-    }
-    this._save();
-    return {
-      message: `Step ${this.session.currentStep} / ${MAX_STEP}`,
-      state: this.getState()
-    };
-  }
-
-  undoJump() {
-    if (this.session.lastUndoStep === null) {
-      throw new DomainError(400, 'NothingToUndo', 'No previous step available to restore.');
-    }
-    this.session.currentStep = clamp(this.session.lastUndoStep, 1, MAX_STEP);
-    this.session.lastUndoStep = null;
-    this._save();
-    return {
-      message: `Restored step ${this.session.currentStep} / ${MAX_STEP}.`,
-      state: this.getState()
-    };
-  }
-
-  dismissUndo() {
-    this.session.lastUndoStep = null;
-    this._save();
-    return {
-      message: 'Undo dismissed.',
-      state: this.getState()
-    };
-  }
-
-  addStashEntry(input) {
-    if (!input || typeof input !== 'object') {
-      throw new DomainError(400, 'InvalidEntry', 'Color, location, positive quantity, and non-negative grams are required.');
-    }
-    const color = String(input.color || '').trim();
-    const textureWeight = String(input.textureWeight || 'Smooth / Medium').trim();
-    const location = String(input.location || '').trim();
-    const quantity = Number(input.quantity);
-
-    if (!color || !location || !Number.isFinite(quantity) || quantity <= 0) {
-      throw new DomainError(400, 'InvalidEntry', 'Color, location, positive quantity, and non-negative grams are required.');
-    }
-
-    let knownGrams = null;
-    if (input.knownGrams !== undefined && input.knownGrams !== null && input.knownGrams !== '') {
-      const g = Number(input.knownGrams);
-      if (!Number.isFinite(g) || g < 0) {
-        throw new DomainError(400, 'InvalidEntry', 'Color, location, positive quantity, and non-negative grams are required.');
-      }
-      knownGrams = Math.round(g * 100) / 100;
-    }
-
-    const ref = input.referenceId ? findReferenceYarn(input.referenceId) : null;
-    if (input.referenceId && !ref) {
-      throw new DomainError(400, 'InvalidReference', 'Selected verified Nordic yarn was not found.');
-    }
-
-    let confidence = 'unlabeled';
-    if (ref) {
-      confidence = 'confirmed';
-    } else if (input.confidence && VALID_CONFIDENCES.has(input.confidence)) {
-      confidence = input.confidence;
-    }
-
-    const id = nextYrnId(this.stashEntries);
-    const entry = {
-      id,
-      confidence,
-      brand: String(input.brand || '').trim() || (confidence === 'obscured' ? 'Labeled (obscured)' : 'Unlabeled'),
-      yarnLine: String(input.yarnLine || '').trim() || 'Unknown',
-      color,
-      textureWeight,
-      fiberContent: String(input.fiberContent || '').trim() || 'Unknown',
-      skeinGrams: null,
-      skeinMeters: null,
-      metersPerGram: null,
-      weightLengthLabel: knownGrams !== null ? `${knownGrams} g (weighed)` : 'Unknown',
-      knownGrams,
-      needleLabel: null,
-      gaugeSts: null,
-      gaugeLabel: null,
-      careInstructions: null,
-      quantity: Math.round(quantity * 100) / 100,
-      location,
-      referenceCatalogId: null,
-      sourceUrl: null,
-      retailerUrl: null,
-      notes: String(input.notes || '').trim()
-    };
-
-    if (ref) {
-      applyReferenceToEntry(entry, ref);
-    }
-
-    this.stashEntries.push(entry);
-    this._save();
-    return {
-      message: `Added ${id} to yarn stash.`,
-      entry,
-      stashInventory: this.getStashInventory(),
-      state: this.getState()
-    };
-  }
-
-  updateStashEntry(input) {
-    if (!input || typeof input !== 'object' || !input.id) {
-      throw new DomainError(400, 'InvalidUpdate', 'Entry ID is required.');
-    }
-    const idx = this.stashEntries.findIndex(e => e.id === input.id);
-    if (idx === -1) {
-      throw new DomainError(404, 'NotFound', 'Stash entry not found.');
-    }
-
-    // Validate before mutating
-    if (input.quantity !== undefined && input.quantity !== null && input.quantity !== '') {
-      const q = Number(input.quantity);
-      if (!Number.isFinite(q) || q <= 0) {
-        throw new DomainError(400, 'InvalidUpdate', 'Quantity must be positive and weighed grams cannot be negative.');
-      }
-    }
-    if (input.knownGrams !== undefined && input.knownGrams !== null && input.knownGrams !== '') {
-      const g = Number(input.knownGrams);
-      if (!Number.isFinite(g) || g < 0) {
-        throw new DomainError(400, 'InvalidUpdate', 'Quantity must be positive and weighed grams cannot be negative.');
-      }
-    }
-    if (input.confidence !== undefined && input.confidence !== '' && !VALID_CONFIDENCES.has(input.confidence)) {
-      throw new DomainError(400, 'InvalidUpdate', 'Invalid identification confidence level.');
-    }
-
-    const ref = input.referenceId ? findReferenceYarn(input.referenceId) : null;
-    if (input.referenceId && !ref) {
-      throw new DomainError(400, 'InvalidUpdate', 'Selected verified Nordic yarn was not found.');
-    }
-
-    const entry = { ...this.stashEntries[idx] };
-
-    if (input.color !== undefined) {
-      const c = String(input.color).trim();
-      if (!c) throw new DomainError(400, 'InvalidUpdate', 'Color description cannot be empty.');
-      entry.color = c;
-    }
-    if (input.textureWeight !== undefined && String(input.textureWeight).trim()) {
-      entry.textureWeight = String(input.textureWeight).trim();
-    }
-    if (input.location !== undefined) {
-      const loc = String(input.location).trim();
-      if (!loc) throw new DomainError(400, 'InvalidUpdate', 'Storage location cannot be empty.');
-      entry.location = loc;
-    }
-    if (input.quantity !== undefined && input.quantity !== null && input.quantity !== '') {
-      entry.quantity = Math.round(Number(input.quantity) * 100) / 100;
-    }
-    if (input.knownGrams !== undefined) {
-      if (input.knownGrams === null || input.knownGrams === '') {
-        entry.knownGrams = null;
-      } else {
-        entry.knownGrams = Math.round(Number(input.knownGrams) * 100) / 100;
-      }
-    }
-    if (input.notes !== undefined) {
-      entry.notes = String(input.notes).trim();
-    }
-    if (input.brand !== undefined && String(input.brand).trim()) {
-      entry.brand = String(input.brand).trim();
-    }
-    if (input.yarnLine !== undefined && String(input.yarnLine).trim()) {
-      entry.yarnLine = String(input.yarnLine).trim();
-    }
-    if (input.confidence !== undefined && input.confidence !== '') {
-      entry.confidence = input.confidence;
-    }
-    if (ref) {
-      applyReferenceToEntry(entry, ref);
-    }
-
-    this.stashEntries[idx] = entry;
-
-    // If any role is linked to this entry and available grams are now known, sync onHand
-    const avail = getAvailableGrams(entry);
-    if (avail !== null) {
-      for (const role of ['main', 'stripe', 'trim']) {
-        if (this.roleLinks[role] === entry.id) {
-          this.session.onHand[role] = avail;
-        }
-      }
-    }
-
-    this._save();
-    return {
-      message: `Updated ${entry.id}.`,
-      entry,
-      stashInventory: this.getStashInventory(),
-      state: this.getState()
-    };
-  }
-
-  linkRoleToStash(role, entryId) {
-    if (!VALID_ROLES.has(role)) {
-      throw new DomainError(400, 'InvalidRole', 'Yarn role must be main, stripe, or trim.');
-    }
-    if (entryId === null || entryId === undefined || entryId === '') {
-      this.roleLinks[role] = null;
-      this._save();
+    if (isResetOrFinish && !confirmed) {
       return {
-        message: `Unlinked ${role} back to manual grams (${LILLE_STRIBE_6M.defaultMetersPerGram} m/g).`,
-        state: this.getState()
+        status: 400,
+        code: 'CONFIRMATION_REQUIRED',
+        error: 'Confirm Reset or Finish before overwriting your row position.'
       };
     }
 
-    const entry = this.stashEntries.find(e => e.id === entryId);
-    if (!entry) {
-      throw new DomainError(404, 'NotFound', 'Selected stash entry was not found.');
+    const prevStep = proj.currentStep;
+    if (clamped !== prevStep) {
+      proj.lastUndoStep = prevStep;
+    }
+    proj.currentStep = clamped;
+    this._persist();
+    return { status: 200, message: `Step ${clamped} / ${total}`, state: this.getDerivedState() };
+  }
+
+  undoJump() {
+    const proj = this.getActiveProject();
+    const tl = buildProjectTimeline(proj);
+    const total = tl.steps.length;
+    if (proj.lastUndoStep === null || proj.lastUndoStep === undefined) {
+      return { status: 400, error: 'No recent jump to undo.' };
+    }
+    const target = clampInt(proj.lastUndoStep, 1, total, 1);
+    proj.currentStep = target;
+    proj.lastUndoStep = null;
+    this._persist();
+    return { status: 200, message: `Restored step ${target} / ${total}.`, state: this.getDerivedState() };
+  }
+
+  dismissUndo() {
+    const proj = this.getActiveProject();
+    proj.lastUndoStep = null;
+    this._persist();
+    return { status: 200, message: 'Undo notice dismissed.', state: this.getDerivedState() };
+  }
+
+  setStripeRhythm(body) {
+    const proj = this.getActiveProject();
+    if (this.state.activeMode === 'active' && proj.locked) {
+      return { status: 409, error: 'Unlock or switch to Planning Mode to edit stripes.' };
+    }
+    const mainRows = Number(body && body.mainRows);
+    const stripeRows = Number(body && body.stripeRows);
+    if (
+      !Number.isInteger(mainRows) || !Number.isInteger(stripeRows) ||
+      mainRows < 2 || mainRows > 14 || stripeRows < 1 || stripeRows > 6
+    ) {
+      return { status: 400, error: 'Main rows must be 2 to 14 and Stripe rows must be 1 to 6.' };
+    }
+    proj.mainRows = mainRows;
+    proj.stripeRows = stripeRows;
+    this._persist();
+    return {
+      status: 200,
+      message: `${mainRows} Main / ${stripeRows} Stripe.`,
+      state: this.getDerivedState()
+    };
+  }
+
+  setOnHand(body) {
+    const proj = this.getActiveProject();
+    if (!body || typeof body !== 'object') {
+      return { status: 400, error: 'On-hand grams payload is required.' };
+    }
+    const updates = {};
+    let count = 0;
+    for (const role of ['main', 'stripe', 'trim']) {
+      if (body[role] !== undefined && body[role] !== null && body[role] !== '') {
+        const val = Number(body[role]);
+        if (!Number.isFinite(val) || val < 0) {
+          return { status: 400, error: 'On-hand grams cannot be negative.' };
+        }
+        updates[role] = Math.round(val * 10) / 10;
+        count++;
+      }
+    }
+    if (count === 0) {
+      return { status: 400, error: 'Provide at least one yarn role weight in grams.' };
+    }
+    for (const [role, val] of Object.entries(updates)) {
+      proj.onHand[role] = val;
+      if (!proj.roleLinks[role]) {
+        proj.preLinkOnHand[role] = val;
+      }
+    }
+    this._persist();
+    return {
+      status: 200,
+      message: 'Yarn budget updated (4.2 m/g calibration).',
+      state: this.getDerivedState()
+    };
+  }
+
+  linkRoleToStash(body) {
+    const proj = this.getActiveProject();
+    const role = String(body && body.role ? body.role : '').toLowerCase();
+    if (!VALID_ROLES.has(role)) {
+      return { status: 400, error: 'Role must be main, stripe, or trim.' };
+    }
+    const rawId = body ? body.entryId : null;
+    if (rawId === null || rawId === undefined || rawId === '') {
+      const wasLinkedId = proj.roleLinks[role];
+      const prevEntry = wasLinkedId ? this.state.stashEntries.find((e) => e.id === wasLinkedId) : null;
+      const prevDerived = prevEntry ? deriveEntryGrams(prevEntry) : null;
+      proj.roleLinks[role] = null;
+      // If the role's grams still matched the linked yarn's derived weight, restore pre-link manual grams cleanly (UX2-11)
+      if (prevDerived !== null && Math.abs(proj.onHand[role] - prevDerived) < 0.05 && proj.preLinkOnHand && Number.isFinite(proj.preLinkOnHand[role])) {
+        proj.onHand[role] = proj.preLinkOnHand[role];
+      }
+      this._persist();
+      return {
+        status: 200,
+        message: `Unlinked ${role} back to manual grams (4.2 m/g).`,
+        state: this.getDerivedState()
+      };
     }
 
-    this.roleLinks[role] = entry.id;
-    const avail = getAvailableGrams(entry);
-    if (avail !== null) {
-      // Verified or weighed entry supplies available grams
-      this.session.onHand[role] = avail;
+    const entryId = String(rawId).trim();
+    const entry = this.state.stashEntries.find((e) => e.id === entryId);
+    if (!entry) {
+      return { status: 404, error: 'Selected stash entry was not found.' };
     }
-    // If unweighed (avail === null, e.g. YRN-16), preserve existing manual onHand[role] without fabricating weight.
-    this._save();
+
+    if (!proj.roleLinks[role]) {
+      proj.preLinkOnHand[role] = proj.onHand[role];
+    }
+    proj.roleLinks[role] = entry.id;
+    const derived = deriveEntryGrams(entry);
+    if (derived !== null) {
+      proj.onHand[role] = derived;
+    }
+    this._persist();
     return {
+      status: 200,
       message: `Linked ${entry.id} to ${role}.`,
-      state: this.getState()
+      state: this.getDerivedState()
+    };
+  }
+
+  addStashEntry(body) {
+    const color = String(body && body.color ? body.color : '').trim();
+    const textureWeight = String(body && body.textureWeight ? body.textureWeight : '').trim();
+    const location = String(body && body.location ? body.location : '').trim();
+    const quantity = Number(body && body.quantity);
+    const knownGramsRaw = body && body.knownGrams !== undefined && body.knownGrams !== '' && body.knownGrams !== null
+      ? Number(body.knownGrams)
+      : null;
+
+    if (!color || !location || !Number.isFinite(quantity) || quantity <= 0) {
+      return { status: 400, error: 'Color, location, positive quantity, and non-negative grams are required.' };
+    }
+    if (knownGramsRaw !== null && (!Number.isFinite(knownGramsRaw) || knownGramsRaw < 0)) {
+      return { status: 400, error: 'Weighed grams cannot be negative.' };
+    }
+
+    let maxNum = 0;
+    for (const e of this.state.stashEntries) {
+      const m = /^YRN-(\d+)$/.exec(e.id);
+      if (m) maxNum = Math.max(maxNum, Number(m[1]));
+    }
+    const nextId = `YRN-${String(maxNum + 1).padStart(2, '0')}`;
+
+    const ref = body && body.referenceId ? getReferenceById(body.referenceId) : null;
+    let confidence = VALID_CONFIDENCE.has(body && body.confidence) ? body.confidence : 'unlabeled';
+    let brand = String(body && body.brand ? body.brand : '').trim() || (confidence === 'obscured' ? 'Labeled (obscured)' : 'Unlabeled');
+    let yarnLine = String(body && body.yarnLine ? body.yarnLine : '').trim() || 'Unknown';
+
+    let entryObj = {
+      id: nextId,
+      confidence,
+      brand,
+      yarnLine,
+      color,
+      textureWeight: textureWeight || 'Smooth',
+      fiberContent: 'Unknown',
+      weightLengthText: knownGramsRaw !== null ? `${knownGramsRaw} g (weighed)` : '—',
+      skeinGrams: null,
+      skeinMeters: null,
+      metersPerGram: null,
+      knownGrams: knownGramsRaw !== null ? Math.round(knownGramsRaw * 10) / 10 : null,
+      needleMm: null,
+      needleText: '—',
+      gaugeSts: null,
+      gaugeRows: null,
+      gaugeText: '—',
+      careInstructions: '—',
+      quantity: Math.round(quantity * 100) / 100,
+      location,
+      productUrl: '',
+      retailerUrl: '',
+      notes: String(body && body.notes ? body.notes : '').trim(),
+      referenceId: null
+    };
+
+    if (ref) {
+      entryObj = {
+        ...entryObj,
+        confidence: 'confirmed',
+        referenceId: ref.id,
+        brand: ref.brand,
+        yarnLine: ref.yarnLine,
+        textureWeight: textureWeight || ref.weightGroup,
+        fiberContent: ref.fiberContent,
+        weightLengthText: ref.weightLengthText,
+        skeinGrams: ref.skeinGrams,
+        skeinMeters: ref.skeinMeters,
+        metersPerGram: ref.metersPerGram,
+        needleMm: ref.needleMm,
+        needleText: ref.needleText,
+        gaugeSts: ref.gaugeSts,
+        gaugeRows: ref.gaugeRows,
+        gaugeText: ref.gaugeText,
+        careInstructions: ref.careInstructions,
+        productUrl: ref.productUrl,
+        retailerUrl: ref.retailerUrl
+      };
+    }
+
+    const normalized = normalizeStashEntry(entryObj);
+    this.state.stashEntries.push(normalized);
+    this._persist();
+
+    return {
+      status: 201,
+      message: `Added ${normalized.id} to yarn stash.`,
+      entry: normalized,
+      ...this.getStashPayload()
+    };
+  }
+
+  updateStashEntry(body) {
+    const id = String(body && body.id ? body.id : '').trim();
+    const idx = this.state.stashEntries.findIndex((e) => e.id === id);
+    if (idx === -1) {
+      return { status: 404, error: 'Stash entry not found.' };
+    }
+
+    if (body.quantity !== undefined && body.quantity !== '' && body.quantity !== null) {
+      const q = Number(body.quantity);
+      if (!Number.isFinite(q) || q <= 0) {
+        return { status: 400, error: 'Quantity must be positive and weighed grams cannot be negative.' };
+      }
+    }
+    if (body.knownGrams !== undefined && body.knownGrams !== '' && body.knownGrams !== null) {
+      const g = Number(body.knownGrams);
+      if (!Number.isFinite(g) || g < 0) {
+        return { status: 400, error: 'Quantity must be positive and weighed grams cannot be negative.' };
+      }
+    }
+
+    const existing = { ...this.state.stashEntries[idx] };
+    if (body.color !== undefined && String(body.color).trim()) existing.color = String(body.color).trim();
+    if (body.textureWeight !== undefined && String(body.textureWeight).trim()) existing.textureWeight = String(body.textureWeight).trim();
+    if (body.location !== undefined && String(body.location).trim()) existing.location = String(body.location).trim();
+    if (body.quantity !== undefined && body.quantity !== '' && body.quantity !== null) existing.quantity = Math.round(Number(body.quantity) * 100) / 100;
+    if (body.knownGrams === '' || body.knownGrams === null) {
+      if ('knownGrams' in body) existing.knownGrams = null;
+    } else if (body.knownGrams !== undefined) {
+      existing.knownGrams = Math.round(Number(body.knownGrams) * 10) / 10;
+    }
+    if (body.notes !== undefined) existing.notes = String(body.notes).trim();
+    if (body.brand !== undefined && String(body.brand).trim()) existing.brand = String(body.brand).trim();
+    if (body.yarnLine !== undefined && String(body.yarnLine).trim()) existing.yarnLine = String(body.yarnLine).trim();
+    if (body.confidence !== undefined && VALID_CONFIDENCE.has(body.confidence)) existing.confidence = body.confidence;
+
+    if (body.referenceId) {
+      const ref = getReferenceById(body.referenceId);
+      if (!ref) {
+        return { status: 400, error: `Unknown Nordic reference yarn "${body.referenceId}".` };
+      }
+      existing.confidence = 'confirmed';
+      existing.referenceId = ref.id;
+      existing.brand = ref.brand;
+      existing.yarnLine = ref.yarnLine;
+      existing.fiberContent = ref.fiberContent;
+      existing.weightLengthText = ref.weightLengthText;
+      existing.skeinGrams = ref.skeinGrams;
+      existing.skeinMeters = ref.skeinMeters;
+      existing.metersPerGram = ref.metersPerGram;
+      existing.needleMm = ref.needleMm;
+      existing.needleText = ref.needleText;
+      existing.gaugeSts = ref.gaugeSts;
+      existing.gaugeRows = ref.gaugeRows;
+      existing.gaugeText = ref.gaugeText;
+      existing.careInstructions = ref.careInstructions;
+      existing.productUrl = ref.productUrl;
+      existing.retailerUrl = ref.retailerUrl;
+      if (!existing.textureWeight || existing.textureWeight === 'Smooth / Medium' || existing.textureWeight === 'Smooth') {
+        existing.textureWeight = ref.weightGroup;
+      }
+    }
+
+    const updated = normalizeStashEntry(existing);
+    this.state.stashEntries[idx] = updated;
+    this._persist();
+
+    return {
+      status: 200,
+      message: `Updated ${updated.id}.`,
+      entry: updated,
+      ...this.getStashPayload(),
+      state: this.getDerivedState()
+    };
+  }
+
+  discoverForEntry(entryId) {
+    const entry = this.state.stashEntries.find((e) => e.id === entryId);
+    if (!entry) {
+      return { status: 404, error: 'Stash entry not found.' };
+    }
+    const result = discoverPatternsForYarn(entry);
+    return {
+      status: 200,
+      message: `Matched ${result.catalogs.length} pattern catalogs for ${entry.id}.`,
+      ...result
+    };
+  }
+
+  selectProject(body) {
+    const projectId = String(body && body.projectId ? body.projectId : '').trim();
+    const target = this.state.projects.find((p) => p.id === projectId);
+    if (!target) {
+      return { status: 404, error: 'Project not found.' };
+    }
+    this.state.activeProjectId = target.id;
+    this._persist();
+    const derived = this.getDerivedState();
+    return {
+      status: 200,
+      message: `Active project: ${target.title} (step ${derived.currentStep} / ${derived.totalSteps}).`,
+      state: derived,
+      projects: this.getProjectsPayload()
+    };
+  }
+
+  createParametricProject(body) {
+    const res = validateAndBuildParametricProject(body, this.state.projects, this.state.stashEntries);
+    if (res.error) {
+      return { status: 400, error: res.error };
+    }
+    const project = res.project;
+    this.state.projects.push(project);
+    this.state.activeProjectId = project.id;
+    this._persist();
+    const derived = this.getDerivedState();
+    return {
+      status: 201,
+      message: `Created ${project.title} (${derived.totalSteps} steps, ${derived.totalStitches} stitches).`,
+      project: derived.activeProject,
+      state: derived,
+      projects: this.getProjectsPayload()
+    };
+  }
+
+  importLocalPattern(body) {
+    const res = validateAndBuildImportedProject(body, this.state.projects, this.state.stashEntries);
+    if (res.error) {
+      return { status: 400, error: res.error };
+    }
+    const project = res.project;
+    this.state.projects.push(project);
+    this.state.activeProjectId = project.id;
+    this._persist();
+    const derived = this.getDerivedState();
+    return {
+      status: 201,
+      message: `Imported ${project.title} (${derived.totalSteps} steps across ${project.importedSections.length} sections).`,
+      project: derived.activeProject,
+      state: derived,
+      projects: this.getProjectsPayload()
+    };
+  }
+
+  deleteProject(body) {
+    const projectId = String(body && body.projectId ? body.projectId : '').trim();
+    const confirmed = Boolean(body && body.confirmed);
+    const idx = this.state.projects.findIndex((p) => p.id === projectId);
+    if (idx === -1) {
+      return { status: 404, error: 'Project not found.' };
+    }
+    const target = this.state.projects[idx];
+    if (target.pinned || target.id === 'lille-stribe-6m') {
+      return { status: 400, error: 'The pinned Lille Stribe (6m) starter project cannot be deleted.' };
+    }
+    if (!confirmed) {
+      return { status: 400, error: 'Confirm deletion before removing a project.' };
+    }
+    this.state.projects.splice(idx, 1);
+    if (this.state.activeProjectId === projectId) {
+      this.state.activeProjectId = 'lille-stribe-6m';
+    }
+    this._persist();
+    return {
+      status: 200,
+      message: `Deleted project ${target.title}.`,
+      state: this.getDerivedState(),
+      projects: this.getProjectsPayload()
     };
   }
 
   exportSnapshot() {
+    const active = this.getActiveProject();
     return {
       format: 'neuloa-workspace-snapshot',
-      formatVersion: 1,
+      version: 2,
       exportedAt: new Date().toISOString(),
+      activeProjectId: this.state.activeProjectId,
+      activeMode: this.state.activeMode,
+      projects: JSON.parse(JSON.stringify(this.state.projects)),
+      stashEntries: JSON.parse(JSON.stringify(this.state.stashEntries)),
+      // Backward-compatible summary mirror
       session: {
-        ...this.session,
-        onHand: { ...this.session.onHand }
-      },
-      roleLinks: { ...this.roleLinks },
-      stashEntries: this.stashEntries.map(e => ({ ...e }))
+        mode: this.state.activeMode,
+        currentStep: active.currentStep,
+        locked: active.locked,
+        mainRows: active.mainRows,
+        stripeRows: active.stripeRows,
+        onHand: { ...active.onHand },
+        roleLinks: { ...active.roleLinks }
+      }
     };
   }
 
-  importSnapshot(candidate) {
-    const errMsg = 'Invalid or corrupted backup file. Existing workspace was not changed.';
-    if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) {
-      throw new DomainError(400, 'InvalidSnapshot', errMsg);
+  importSnapshot(payload) {
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+      return { status: 400, error: 'Invalid or corrupted backup file. Existing workspace was not changed.' };
     }
-    if (candidate.format !== 'neuloa-workspace-snapshot' || candidate.formatVersion !== 1) {
-      throw new DomainError(400, 'InvalidSnapshot', errMsg);
+    if (payload.format !== 'neuloa-workspace-snapshot') {
+      return { status: 400, error: 'Invalid or corrupted backup file. Existing workspace was not changed.' };
     }
-    const s = candidate.session;
-    if (!s || typeof s !== 'object' || Array.isArray(s)) {
-      throw new DomainError(400, 'InvalidSnapshot', errMsg);
+    const ver = Number(payload.version);
+    if (ver !== 1 && ver !== 2) {
+      return { status: 400, error: 'Unsupported backup snapshot version. Existing workspace was not changed.' };
     }
-    if (!VALID_MODES.has(s.mode) || typeof s.locked !== 'boolean') {
-      throw new DomainError(400, 'InvalidSnapshot', errMsg);
-    }
-    if (!Number.isInteger(s.currentStep) || s.currentStep < 1 || s.currentStep > MAX_STEP) {
-      throw new DomainError(400, 'InvalidSnapshot', errMsg);
-    }
-    if (!Number.isInteger(s.mainRows) || s.mainRows < 2 || s.mainRows > 14) {
-      throw new DomainError(400, 'InvalidSnapshot', errMsg);
-    }
-    if (!Number.isInteger(s.stripeRows) || s.stripeRows < 1 || s.stripeRows > 6) {
-      throw new DomainError(400, 'InvalidSnapshot', errMsg);
-    }
-    if (!s.onHand || typeof s.onHand !== 'object') {
-      throw new DomainError(400, 'InvalidSnapshot', errMsg);
-    }
-    for (const k of ['main', 'stripe', 'trim']) {
-      if (typeof s.onHand[k] !== 'number' || !Number.isFinite(s.onHand[k]) || s.onHand[k] < 0) {
-        throw new DomainError(400, 'InvalidSnapshot', errMsg);
-      }
+    if (!Array.isArray(payload.stashEntries) || payload.stashEntries.length === 0) {
+      return { status: 400, error: 'Snapshot stash entries are missing or invalid. Existing workspace was not changed.' };
     }
 
-    if (!Array.isArray(candidate.stashEntries) || candidate.stashEntries.length === 0) {
-      throw new DomainError(400, 'InvalidSnapshot', errMsg);
-    }
-
+    // Strict stash validation before mutating anything
     const seenIds = new Set();
-    const validatedEntries = [];
-    for (const rawEntry of candidate.stashEntries) {
-      if (!rawEntry || typeof rawEntry !== 'object' || Array.isArray(rawEntry)) {
-        throw new DomainError(400, 'InvalidSnapshot', errMsg);
+    const validatedStash = [];
+    for (const raw of payload.stashEntries) {
+      if (!raw || typeof raw !== 'object') {
+        return { status: 400, error: 'Invalid stash entry in backup file. Existing workspace was not changed.' };
       }
-      const id = typeof rawEntry.id === 'string' ? rawEntry.id.trim() : '';
+      const id = String(raw.id || '').trim();
       if (!id || seenIds.has(id)) {
-        throw new DomainError(400, 'InvalidSnapshot', errMsg);
+        return { status: 400, error: 'Duplicate or missing stash entry ID in backup file. Existing workspace was not changed.' };
       }
-      if (!VALID_CONFIDENCES.has(rawEntry.confidence)) {
-        throw new DomainError(400, 'InvalidSnapshot', errMsg);
+      if (!VALID_CONFIDENCE.has(raw.confidence)) {
+        return { status: 400, error: `Invalid confidence value on ${id}. Existing workspace was not changed.` };
       }
-      if (typeof rawEntry.color !== 'string' || !rawEntry.color.trim()) {
-        throw new DomainError(400, 'InvalidSnapshot', errMsg);
+      const qty = Number(raw.quantity);
+      if (!Number.isFinite(qty) || qty <= 0) {
+        return { status: 400, error: `Invalid quantity on ${id}. Existing workspace was not changed.` };
       }
-      if (typeof rawEntry.location !== 'string' || !rawEntry.location.trim()) {
-        throw new DomainError(400, 'InvalidSnapshot', errMsg);
-      }
-      if (typeof rawEntry.quantity !== 'number' || !Number.isFinite(rawEntry.quantity) || rawEntry.quantity <= 0) {
-        throw new DomainError(400, 'InvalidSnapshot', errMsg);
-      }
-      if (rawEntry.knownGrams !== null && rawEntry.knownGrams !== undefined) {
-        if (typeof rawEntry.knownGrams !== 'number' || !Number.isFinite(rawEntry.knownGrams) || rawEntry.knownGrams < 0) {
-          throw new DomainError(400, 'InvalidSnapshot', errMsg);
-        }
+      if (raw.knownGrams !== null && raw.knownGrams !== undefined && (!Number.isFinite(Number(raw.knownGrams)) || Number(raw.knownGrams) < 0)) {
+        return { status: 400, error: `Invalid weighed grams on ${id}. Existing workspace was not changed.` };
       }
       seenIds.add(id);
-      validatedEntries.push(normalizeStashEntry(rawEntry));
+      validatedStash.push(normalizeStashEntry(raw));
     }
 
-    const validatedLinks = defaultRoleLinks();
-    if (candidate.roleLinks !== undefined && candidate.roleLinks !== null) {
-      if (typeof candidate.roleLinks !== 'object' || Array.isArray(candidate.roleLinks)) {
-        throw new DomainError(400, 'InvalidSnapshot', errMsg);
+    let validatedProjects = [];
+    let activeProjectId = 'lille-stribe-6m';
+    let activeMode = 'active';
+
+    if (ver === 1) {
+      // Slice 02 backward-compatible migration into pinned Lille Stribe 6m
+      const sess = payload.session;
+      if (!sess || typeof sess !== 'object') {
+        return { status: 400, error: 'Snapshot session data is missing. Existing workspace was not changed.' };
       }
-      for (const role of ['main', 'stripe', 'trim']) {
-        const linkedId = candidate.roleLinks[role];
-        if (linkedId === null || linkedId === undefined || linkedId === '') {
-          validatedLinks[role] = null;
-        } else if (typeof linkedId === 'string' && seenIds.has(linkedId)) {
-          validatedLinks[role] = linkedId;
-        } else {
-          throw new DomainError(400, 'InvalidSnapshot', errMsg);
+      if (!Number.isFinite(Number(sess.currentStep)) || Number(sess.currentStep) < 1) {
+        return { status: 400, error: 'Invalid currentStep in backup file. Existing workspace was not changed.' };
+      }
+      const pinned = createPinnedLilleStribeProject();
+      pinned.currentStep = Number(sess.currentStep);
+      pinned.locked = typeof sess.locked === 'boolean' ? sess.locked : true;
+      pinned.mainRows = Number(sess.mainRows ?? 10);
+      pinned.stripeRows = Number(sess.stripeRows ?? 2);
+      if (sess.onHand && typeof sess.onHand === 'object') {
+        for (const r of ['main', 'stripe', 'trim']) {
+          if (sess.onHand[r] !== undefined && (!Number.isFinite(Number(sess.onHand[r])) || Number(sess.onHand[r]) < 0)) {
+            return { status: 400, error: 'Invalid on-hand grams in backup file. Existing workspace was not changed.' };
+          }
         }
+        pinned.onHand = { ...pinned.onHand, ...sess.onHand };
       }
+      if (sess.roleLinks && typeof sess.roleLinks === 'object') {
+        for (const r of ['main', 'stripe', 'trim']) {
+          if (sess.roleLinks[r] && !seenIds.has(sess.roleLinks[r])) {
+            return { status: 400, error: `Role link ${sess.roleLinks[r]} missing from stash. Existing workspace was not changed.` };
+          }
+        }
+        pinned.roleLinks = { main: sess.roleLinks.main || null, stripe: sess.roleLinks.stripe || null, trim: sess.roleLinks.trim || null };
+      }
+      validatedProjects = [normalizeProject(pinned, seenIds)];
+      activeProjectId = 'lille-stribe-6m';
+      activeMode = VALID_MODES.has(sess.mode) ? sess.mode : 'active';
+    } else {
+      // Version 2 multi-project snapshot
+      if (!Array.isArray(payload.projects) || payload.projects.length === 0) {
+        return { status: 400, error: 'Snapshot projects list is missing or empty. Existing workspace was not changed.' };
+      }
+      const seenProjIds = new Set();
+      for (const rawProj of payload.projects) {
+        if (!rawProj || typeof rawProj !== 'object' || !rawProj.id || !rawProj.title) {
+          return { status: 400, error: 'Invalid project entry in backup file. Existing workspace was not changed.' };
+        }
+        if (seenProjIds.has(rawProj.id)) {
+          return { status: 400, error: 'Duplicate project ID in backup file. Existing workspace was not changed.' };
+        }
+        if (rawProj.roleLinks && typeof rawProj.roleLinks === 'object') {
+          for (const r of ['main', 'stripe', 'trim']) {
+            if (rawProj.roleLinks[r] && !seenIds.has(rawProj.roleLinks[r])) {
+              return { status: 400, error: `Project "${rawProj.title}" links unknown stash entry "${rawProj.roleLinks[r]}". Existing workspace was not changed.` };
+            }
+          }
+        }
+        if (rawProj.onHand && typeof rawProj.onHand === 'object') {
+          for (const r of ['main', 'stripe', 'trim']) {
+            if (rawProj.onHand[r] !== undefined && (!Number.isFinite(Number(rawProj.onHand[r])) || Number(rawProj.onHand[r]) < 0)) {
+              return { status: 400, error: `Invalid on-hand grams on project "${rawProj.title}". Existing workspace was not changed.` };
+            }
+          }
+        }
+        seenProjIds.add(rawProj.id);
+        validatedProjects.push(normalizeProject(rawProj, seenIds));
+      }
+      if (!seenProjIds.has('lille-stribe-6m')) {
+        validatedProjects.unshift(createPinnedLilleStribeProject());
+      }
+      activeProjectId = seenProjIds.has(payload.activeProjectId) ? payload.activeProjectId : 'lille-stribe-6m';
+      activeMode = VALID_MODES.has(payload.activeMode) ? payload.activeMode : 'active';
     }
 
-    // All checks passed — commit atomically
-    this.session = sanitizeLoadedSession(s);
-    this.roleLinks = validatedLinks;
-    this.stashEntries = validatedEntries;
-    this._save();
+    // Atomic commit
+    this.state = {
+      version: 2,
+      activeMode,
+      activeProjectId,
+      projects: validatedProjects,
+      stashEntries: validatedStash
+    };
+    this._persist();
 
+    const derived = this.getDerivedState();
     return {
-      message: `Workspace restored (${this.stashEntries.length} stash entries, step ${this.session.currentStep} / ${MAX_STEP}).`,
-      state: this.getState(),
-      stashInventory: this.getStashInventory()
+      status: 200,
+      message: `Workspace restored (${validatedStash.length} stash entries, ${validatedProjects.length} projects, step ${derived.currentStep} / ${derived.totalSteps}).`,
+      state: derived,
+      stash: this.getStashPayload(),
+      projects: this.getProjectsPayload()
     };
   }
 }
 
-module.exports = {
-  NeuloaStore,
-  DomainError
-};
+module.exports = { WorkspaceStore };

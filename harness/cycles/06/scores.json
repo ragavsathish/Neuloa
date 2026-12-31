@@ -1,0 +1,196 @@
+{
+ "items": [
+  {
+   "id": "01-001",
+   "name": "Default Lille Stribe 6m configuration produces 233 steps with exact milestone stitch counts",
+   "rule": "Top-down raglan construction derives all 233 steps and milestone stitch counts from configuration",
+   "source": "docs/plan/01-raglan-companion/spec.feature:11",
+   "verdict": "pass",
+   "evidence": "steps=233, totalStitches=22124, s1=82, s21=138, s46=242, s47=146, s107=132, s108=55, s165=47, s170=40, s171=55, s233=40"
+  },
+  {
+   "id": "01-002",
+   "name": "Transition steps raise color and needle alerts with bilingual instructions and phase breakdowns",
+   "rule": "Top-down raglan construction derives all 233 steps and milestone stitch counts from configuration",
+   "source": "docs/plan/01-raglan-companion/spec.feature:24",
+   "verdict": "pass",
+   "evidence": "step=6, colorChange=True, needleChange=True, needle=3 mm, breakdown={'type': 'yoke', 'rBack': 15, 'rSleeve': 11, 'front': 30, 'lSleeve': 11, 'lBack': 15, 'total': 82, 'incCount': 0, 'totalIncs': 20}"
+  },
+  {
+   "id": "01-003",
+   "name": "Changing stripe rhythm recalculates stripe counts while keeping both sleeves aligned to the body split",
+   "rule": "Periodic stripe rhythm aligns sleeves to the underarm split and validates clean endings",
+   "source": "docs/plan/01-raglan-companion/spec.feature:34",
+   "verdict": "pass",
+   "evidence": "6/2 alignment: s47=yellow/Color A (Main) · Row 2 of 6, s108=yellow/Color A (Main) · Row 2 of 6, s171=yellow/Color A (Main) · Row 2 of 6"
+  },
+  {
+   "id": "01-004",
+   "name": "Clean-ending validation distinguishes passing main-color endings from stripe-against-trim warnings",
+   "rule": "Periodic stripe rhythm aligns sleeves to the underarm split and validates clean endings",
+   "source": "docs/plan/01-raglan-companion/spec.feature:41",
+   "verdict": "pass",
+   "evidence": "10/2 clean={'bodyRounds': 56, 'bodyEndsOn': 'main', 'bodyClean': True, 'sleeveRounds': 58, 'sleeveEndsOn': 'main', 'sleeveClean': True, 'allClean': True}, 8/2 clean={'bodyRounds': 56, 'bodyEndsOn': 'main', 'bodyClean': True, 'sleeveRounds': 58, 'sleeveEndsOn': 'stripe', 'sleeveClean': False, 'allClean': False}, noBogusPM2=True"
+  },
+  {
+   "id": "01-005",
+   "name": "Default 10/2 timeline calculates exact stitch-summed yarn requirements and discloses meterage calibration",
+   "rule": "Yarn budget sums every simulated stitch into meters, grams, coverage, and three-tier status",
+   "source": "docs/plan/01-raglan-companion/spec.feature:52",
+   "verdict": "pass",
+   "evidence": "main={'role': 'main', 'sts': 17154, 'meters': 266, 'metersExact': 265.89, 'grams': 63.3, 'gramsExact': 63.306, 'safeNeed': 69.6, 'safeNeedExact': 69.637, 'metersPerGram': 4.2, 'onHand': 80, 'status': 'pass', 'deficitGrams': 0, 'coveragePercent': 100, 'linkedEntryId': None, 'linkedEntryLabel': None, 'linkedDerivedGrams': None, 'manualOverride': False, 'weightUnverified': False, 'meterageFallback': False, 'gaugeStatus': 'unlinked', 'gaugeNote': ''}, stripe={'role': 'stripe', 'sts': 3500, 'meters': 54, 'metersExact': 54.25, 'grams': 12.9, 'gramsExact': 12.917, 'safeNeed': 14.2, 'safeNeedExact': 14.208, 'metersPerGram': 4.2, 'onHand': 20, 'status': 'pass', 'deficitGrams': 0, 'coveragePercent': 100, 'linkedEntryId': None, 'linkedEntryLabel': None, 'linkedDerivedGrams': None, 'manualOverride': False, 'weightUnverified': False, 'meterageFallback': False, 'gaugeStatus': 'unlinked', 'gaugeNote': ''}, trim={'role': 'trim', 'sts': 1470, 'meters': 22, 'metersExact': 22.05, 'grams': 5.3, 'gramsExact': 5.25, 'safeNeed': 5.8, 'safeNeedExact': 5.775, 'metersPerGram': 4.2, 'onHand': 15, 'status': 'pass', 'deficitGrams': 0, 'coveragePercent': 100, 'linkedEntryId': None, 'linkedEntryLabel': None, 'linkedDerivedGrams': None, 'manualOverride': False, 'weightUnverified': False, 'meterageFallback': False, 'gaugeStatus': 'unlinked', 'gaugeNote': ''}, 4.2m/g in text=True"
+  },
+  {
+   "id": "01-006",
+   "name": "Stash gram updates classify Pass, Tight, and Short accurately with intuitive coverage and stable input focus",
+   "rule": "Yarn budget sums every simulated stitch into meters, grams, coverage, and three-tier status",
+   "source": "docs/plan/01-raglan-companion/spec.feature:62",
+   "verdict": "pass",
+   "evidence": "focusOk=True, statuses=('pass', 'tight', 'short'), trim0Pct=0, P8_rapid_commit=True ({'main': 91, 'stripe': 19, 'trim': 11})"
+  },
+  {
+   "id": "01-007",
+   "name": "Planning Mode previews the full finished garment without altering the saved active row step",
+   "rule": "Planning Mode and Active Knitting Mode separate stripe preview from locked sofa stepping",
+   "source": "docs/plan/01-raglan-companion/spec.feature:73",
+   "verdict": "pass",
+   "evidence": "lockHidden(Plan=True, Stash=True, Proj=True), stepPreserved=25"
+  },
+  {
+   "id": "01-008",
+   "name": "Active Knitting Mode starts locked against accidental touches while keeping single-step controls active",
+   "rule": "Planning Mode and Active Knitting Mode separate stripe preview from locked sofa stepping",
+   "source": "docs/plan/01-raglan-companion/spec.feature:80",
+   "verdict": "pass",
+   "evidence": "defaultLocked=True, scrubberDisabled=True, prevDisabledAt1=True, logJumpDisabled=True, step1->2->1=(2, 1), stepperYDelta=0.00"
+  },
+  {
+   "id": "01-009",
+   "name": "Destructive jumps require confirmation or undo and playback pauses cleanly at step 233",
+   "rule": "Planning Mode and Active Knitting Mode separate stripe preview from locked sofa stepping",
+   "source": "docs/plan/01-raglan-companion/spec.feature:88",
+   "verdict": "pass",
+   "evidence": "resetGuarded=True, confirmNoStack=True, undoRestored47=47, playAt233=233"
+  },
+  {
+   "id": "01-010",
+   "name": "Stepping and section jumps keep all derived views synchronized and cover every section",
+   "rule": "One timeline drives garment view, inspector, and row-by-row log with validated persistence",
+   "source": "docs/plan/01-raglan-companion/spec.feature:98",
+   "verdict": "pass",
+   "evidence": "guidesHiddenInLog=True, guidesVisInFlat=True, all9SectionJumpsInView=True, details=[('Neck', True, True), ('Yoke Flat', True, True), ('Yoke Round', True, True), ('Body', True, True), ('Hem', True, True), ('Left Sleeve', True, True), ('Left Cuff', True, True), ('Right Sleeve', True, True), ('Right Cuff', True, True)]"
+  },
+  {
+   "id": "01-011",
+   "name": "Session state persists across reloads and rejects or clamps invalid inputs safely",
+   "rule": "One timeline drives garment view, inspector, and row-by-row log with validated persistence",
+   "source": "docs/plan/01-raglan-companion/spec.feature:106",
+   "verdict": "pass",
+   "evidence": "persisted=True, invHandled=True, codes=(400, 200, 400), stepAfter=233"
+  },
+  {
+   "id": "01-012",
+   "name": "Controls expose accessible names and states and the active-row marker stands out on every yarn color",
+   "rule": "Interactive controls are programmatically accessible and visually legible",
+   "source": "docs/plan/01-raglan-companion/spec.feature:116",
+   "verdict": "pass",
+   "evidence": "a11yTotal=29, a11yMissing=[], consoleErrs=0, pageErrs=0, httpErrs=0, markers=(2, 2, 2)"
+  },
+  {
+   "id": "02-001",
+   "name": "Seeded 36-entry Nordic yarn stash loads with exact confidence counts and supports filtering",
+   "rule": "The home yarn stash captures incomplete identification honestly with live derived metrics",
+   "source": "docs/plan/02-yarn-stash-and-backup/spec.feature:9",
+   "verdict": "pass",
+   "evidence": "summary={'totalEntries': 36, 'totalSkeins': 39, 'confirmed': 5, 'partial': 2, 'obscured': 5, 'unlabeled': 24}, obsIds=['YRN-12', 'YRN-19', 'YRN-24', 'YRN-29', 'YRN-31'], sundayIds=['YRN-04', 'YRN-05']"
+  },
+  {
+   "id": "02-002",
+   "name": "Adding an unlabeled yarn and identifying an obscured entry via the Nordic catalog persists across reloads",
+   "rule": "The home yarn stash captures incomplete identification honestly with live derived metrics",
+   "source": "docs/plan/02-yarn-stash-and-backup/spec.feature:19",
+   "verdict": "pass",
+   "evidence": "yrn37=True, summary={'totalEntries': 37, 'totalSkeins': 41, 'confirmed': 6, 'partial': 2, 'obscured': 4, 'unlabeled': 25}, yrn12Conf=confirmed, yrn12Mpg=2, negCodes=(400, 400)"
+  },
+  {
+   "id": "02-003",
+   "name": "Linking verified stash yarns to budget roles applies actual meterage and reports gauge compatibility",
+   "rule": "Stash-linked project budgets use verified meterage and flag gauge or weight gaps honestly",
+   "source": "docs/plan/02-yarn-stash-and-backup/spec.feature:32",
+   "verdict": "pass",
+   "evidence": "stripeMpg=4.7, trimMpg=2, gaugeNotice=True"
+  },
+  {
+   "id": "02-004",
+   "name": "Linking an unlabeled unweighed stash entry warns instead of fabricating weight and allows unlinking",
+   "rule": "Stash-linked project budgets use verified meterage and flag gauge or weight gaps honestly",
+   "source": "docs/plan/02-yarn-stash-and-backup/spec.feature:40",
+   "verdict": "pass",
+   "evidence": "unverifiedNotice=True, focusOk=True, unlinkedMain=None"
+  },
+  {
+   "id": "02-005",
+   "name": "Exporting and importing a workspace snapshot restores knitting progress and stash edits across reloads",
+   "rule": "Portable workspace snapshots preserve knitting progress and stash atomically with corruption safety",
+   "source": "docs/plan/02-yarn-stash-and-backup/spec.feature:51",
+   "verdict": "pass",
+   "evidence": "restoredStep=18, stripes=(8, 2), stripeLink=YRN-05, hasYRN37=True"
+  },
+  {
+   "id": "02-006",
+   "name": "Invalid snapshot files are rejected cleanly and Stash mode never disrupts Active Knitting ergonomics",
+   "rule": "Portable workspace snapshots preserve knitting progress and stash atomically with corruption safety",
+   "source": "docs/plan/02-yarn-stash-and-backup/spec.feature:61",
+   "verdict": "pass",
+   "evidence": "lockHiddenInStash=True, refusedMsg='Invalid or corrupted backup file. Existing workspace was not changed.', stepIntact=12, lockedIntact=True, stashLen=36"
+  },
+  {
+   "id": "03-001",
+   "name": "Default pinned Lille Stribe 6m project loads and switching across multiple projects preserves independent progress",
+   "rule": "Knitters manage multiple concurrent knitting projects while preserving Lille Stribe 6m as the pinned starter project",
+   "source": "docs/plan/03-projects-and-pattern-import/spec.feature:11",
+   "verdict": "pass",
+   "evidence": "pinned=('Lille Stribe (6m)', 233, 22124), lilleStep=14/locked=True, secondStep=7"
+  },
+  {
+   "id": "03-002",
+   "name": "Parametric top-down raglan generator builds a valid multi-size custom-gauge timeline and refuses invalid dimensions",
+   "rule": "Knitters manage multiple concurrent knitting projects while preserving Lille Stribe 6m as the pinned starter project",
+   "source": "docs/plan/03-projects-and-pattern-import/spec.feature:20",
+   "verdict": "pass",
+   "evidence": "title=Nordic DK Raglan, steps=462, has+8=True, conserves=True, invCodes=(400, 400, 400)"
+  },
+  {
+   "id": "03-003",
+   "name": "Importing a structured external Nordic pattern creates a private multi-section project playable in Active Knitting Mode",
+   "rule": "Local user-initiated pattern import brings external Nordic or personal booklet patterns into the private workspace without republishing copyrighted text",
+   "source": "docs/plan/03-projects-and-pattern-import/spec.feature:31",
+   "verdict": "pass",
+   "evidence": "privacyNotice=True, title=DROPS 260-25 Nordic Pullover, steps=110, stepped2=2, has3Secs=True, invCodes=(400, 400)"
+  },
+  {
+   "id": "03-004",
+   "name": "Sandnes Garn booklet or personal pattern notes can be imported locally and linked to matching stash yarns",
+   "rule": "Local user-initiated pattern import brings external Nordic or personal booklet patterns into the private workspace without republishing copyrighted text",
+   "source": "docs/plan/03-projects-and-pattern-import/spec.feature:39",
+   "verdict": "pass",
+   "evidence": "title=Sandnes Sunday Baby Cardigan, steps=92, mainLink=YRN-05, mpg=4.7"
+  },
+  {
+   "id": "03-005",
+   "name": "Find Patterns for This Yarn surfaces curated Nordic catalog links and launches a pre-linked project in one action",
+   "rule": "Stash-to-pattern discovery bridges owned yarns to matching catalogs and new projects while preserving workspace continuity and ergonomics",
+   "source": "docs/plan/03-projects-and-pattern-import/spec.feature:49",
+   "verdict": "pass",
+   "evidence": "allCatalogs=True, prefill=('21', '28', '4', 'YRN-02'), linkedMain=YRN-02"
+  },
+  {
+   "id": "03-006",
+   "name": "Custom project deletion requires confirmation, Projects mode preserves Active Knitting ergonomics, and workspace snapshots restore all projects atomically",
+   "rule": "Stash-to-pattern discovery bridges owned yarns to matching catalogs and new projects while preserving workspace continuity and ergonomics",
+   "source": "docs/plan/03-projects-and-pattern-import/spec.feature:58",
+   "verdict": "pass",
+   "evidence": "lockHidden=True, pinnedProtected=True, delConfirm=(2, 1), restoredLille=12, restoredDK=5"
+  }
+ ]
+}

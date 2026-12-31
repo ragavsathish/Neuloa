@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Neuloa — Nordic Knitwear Atelier</title>
+  <link rel="icon" href="./favicon.ico" type="image/x-icon">
+  <link rel="preload" href="./sql-wasm-browser.wasm" as="fetch" crossorigin>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body class="is-loading">
+  <div id="live-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <header class="app-header" id="app-header">
+    <div class="header-inner">
+      <div class="brand-cluster">
+        <h1 class="brand-wordmark">Neuloa</h1>
+        <span class="project-pill" id="header-project-badge" title="Active project">6m (68 cl)</span>
+      </div>
+
+      <nav class="mode-switcher" role="radiogroup" aria-label="Workspace mode" id="mode-switcher">
+        <button type="button" class="mode-tab" role="radio" aria-checked="true" data-mode="active" id="mode-tab-active">Active Knitting</button>
+        <button type="button" class="mode-tab" role="radio" aria-checked="false" data-mode="planning" id="mode-tab-planning">Planning</button>
+        <button type="button" class="mode-tab" role="radio" aria-checked="false" data-mode="stash" id="mode-tab-stash">Stash</button>
+        <button type="button" class="mode-tab" role="radio" aria-checked="false" data-mode="projects" id="mode-tab-projects">Projects</button>
+      </nav>
+
+      <div class="header-right-slot" id="header-lock-slot">
+        <button type="button" class="lock-toggle" id="touch-lock-btn" role="switch" aria-checked="true" aria-label="Touch lock">
+          <svg class="icon-svg lock-icon-locked" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="5" y="11" width="14" height="10" rx="2"></rect>
+            <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+          </svg>
+          <svg class="icon-svg lock-icon-unlocked" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+            <rect x="5" y="11" width="14" height="10" rx="2"></rect>
+            <path d="M8 11V7a4 4 0 0 1 7.3-2.2"></path>
+          </svg>
+          <span class="lock-label" id="touch-lock-label">Locked</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-main" id="app-main" aria-busy="true">
+    <!-- Calm Loading Shell (UX2-07: zero fake Row 1 flash) -->
+    <section id="loading-shell" class="loading-shell" aria-label="Loading Neuloa workspace">
+      <div class="loading-grid">
+        <div class="skeleton-card skeleton-garment">
+          <div class="skeleton-bar short"></div>
+          <div class="skeleton-canvas"></div>
+        </div>
+        <div class="skeleton-card skeleton-inspector">
+          <div class="skeleton-bar short"></div>
+          <div class="skeleton-bar hero"></div>
+          <div class="skeleton-bar body"></div>
+          <div class="skeleton-bar body"></div>
+        </div>
+      </div>
+    </section>
+
+    <div id="persistence-banner" class="notice-banner notice-tight" role="alert" hidden>
+      Storage is unavailable in this environment; changes stay active for this session only.
+    </div>
+
+    <!-- =============================================================== -->
+    <!-- MODE 1: ACTIVE KNITTING                                         -->
+    <!-- =============================================================== -->
+    <section id="panel-active" class="mode-panel" aria-label="Active Knitting workspace" hidden>
+      <div class="active-layout" id="active-layout">
+        <!-- Visual / Log Column (order: 2 on phones so Instruction is above the fold!) -->
+        <div class="active-visual-col">
+          <div class="surface-card visual-card" id="active-visual-card">
+            <div class="card-toolbar">
+              <div class="view-tabs" role="tablist" aria-label="Knitting view">
+                <button type="button" class="view-tab is-active" role="tab" aria-selected="true" aria-controls="pane-garment" id="tab-garment" data-view="garment">Flat Front</button>
+                <button type="button" class="view-tab" role="tab" aria-selected="false" aria-controls="pane-log" id="tab-log" data-view="log">Row-by-Row Log</button>
+              </div>
+              <div class="toolbar-right">
+                <button type="button" class="guides-toggle" id="guides-toggle-btn" role="switch" aria-checked="true" aria-label="Toggle garment guides">
+                  <svg class="icon-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 12h18M12 3v18"></path>
+                  </svg>
+                  <span>Guides</span>
+                </button>
+                <button type="button" class="mobile-collapse-btn" id="mobile-preview-toggle" aria-expanded="true" aria-controls="pane-garment">Hide preview</button>
+              </div>
+            </div>
+
+            <!-- Flat Front / Schematic Pane -->
+            <div id="pane-garment" class="view-pane" role="tabpanel" aria-labelledby="tab-garment">
+              <div class="garment-stage" id="active-garment-stage"></div>
+              <div class="garment-legend" id="active-garment-legend">
+                <span class="legend-item"><span class="legend-dot dot-main"></span>Main</span>
+                <span class="legend-item"><span class="legend-dot dot-stripe"></span>Stripe</span>
+                <span class="legend-item"><span class="legend-dot dot-trim"></span>Trim</span>
+                <span class="legend-item"><span class="legend-dot dot-active"></span>Active row</span>
+              </div>
+            </div>
+
+            <!-- Row-by-Row Log Pane -->
+            <div id="pane-log" class="view-pane row-log-panel" role="tabpanel" aria-labelledby="tab-log" hidden>
+              <div class="section-jumps" id="section-jumps" role="group" aria-label="Section quick jumps"></div>
+              <div class="row-log-list" id="row-log-list" role="list" aria-label="Construction steps"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Inspector & Timeline Column (order: 1 on phones — Instruction-First!) -->
+        <div class="active-inspector-col">
+          <article class="surface-card inspector-card" id="inspector-card">
+            <div class="inspector-top">
+              <div class="inspector-phase-wrap">
+                <p class="eyebrow-meta" id="inspector-project-meta"></p>
+                <h2 class="editorial-heading" id="inspector-section-title"></h2>
+              </div>
+              <div class="lang-toggle" id="lang-toggle" role="radiogroup" aria-label="Instruction language">
+                <button type="button" class="lang-btn" role="radio" aria-checked="false" data-lang="en">EN</button>
+                <button type="button" class="lang-btn" role="radio" aria-checked="false" data-lang="se">SE</button>
+                <button type="button" class="lang-btn is-active" role="radio" aria-checked="true" data-lang="both">Both</button>
+              </div>
+            </div>
+
+            <div class="hero-step-row">
+              <div class="hero-step-readout">
+                <span class="hero-row-num" id="hero-step-num"></span>
+                <span class="hero-row-total" id="hero-step-total"></span>
+              </div>
+              <div class="step-meta-inline" id="step-meta-inline">
+                <span class="color-chip-inline" id="step-color-chip">
+                  <span class="yarn-dot" id="step-color-dot"></span>
+                  <span id="step-color-text"></span>
+                </span>
+                <span class="meta-sep" aria-hidden="true">·</span>
+                <span class="needle-meta" id="step-needle-text"></span>
+                <span class="meta-sep" aria-hidden="true">·</span>
+                <span class="mode-meta" id="step-work-mode"></span>
+              </div>
+            </div>
+
+            <!-- Zero-shift steppers anchored above variable-height alerts/instructions/breakdown -->
+            <div class="stepper-bar" id="stepper-bar">
+              <button type="button" class="btn-step btn-step-prev" id="btn-step-prev" aria-label="Previous row">
+                <svg class="icon-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+                <span>Previous</span>
+              </button>
+              <button type="button" class="btn-step btn-step-next" id="btn-step-next" aria-label="Next row">
+                <span>+ Next Row</span>
+                <svg class="icon-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg>
+              </button>
+            </div>
+
+            <!-- Transition Alerts (color / needle changes) -->
+            <div class="transition-alerts" id="transition-alerts" hidden></div>
+
+            <!-- Arm's-length Primary Instruction -->
+            <div class="instruction-block">
+              <p class="instruction-en" id="instruction-en"></p>
+              <p class="instruction-se" id="instruction-se"></p>
+            </div>
+
+            <!-- Phase-specific Stitch Breakdown -->
+            <div class="breakdown-panel" id="breakdown-panel" aria-label="Stitch breakdown"></div>
+
+            <!-- Quick Swedish Abbreviation Reference (collapsible) -->
+            <details class="abbr-details" id="abbr-details">
+              <summary class="abbr-summary">Nordic abbreviations (rm, am, ölh, ölv, ödhpt, vändmaska)</summary>
+              <dl class="abbr-grid">
+                <div><dt>rm</dt><dd>Knit (rät maska)</dd></div>
+                <div><dt>am</dt><dd>Purl (avig maska)</dd></div>
+                <div><dt>ölh / ölv</dt><dd>M1R / M1L raglan increase</dd></div>
+                <div><dt>ödhpt</dt><dd>SSK left-leaning decrease</dd></div>
+                <div><dt>vändmaska</dt><dd>German short-row turn stitch</dd></div>
+                <div><dt>M / PM / SM</dt><dd>Place or slip marker</dd></div>
+              </dl>
+            </details>
+          </article>
+
+          <!-- Timeline Card: Collapses into quiet 44px strip while locked (UX2-10) -->
+          <section class="surface-card timeline-card" id="timeline-card" aria-label="Timeline controls">
+            <!-- Quiet Locked Strip -->
+            <div class="timeline-locked-strip" id="timeline-locked-strip">
+              <div class="locked-progress-wrap">
+                <div class="slim-track"><div class="slim-fill" id="locked-progress-fill"></div></div>
+                <span class="locked-strip-text" id="locked-strip-text">0% · Touch lock active</span>
+              </div>
+              <button type="button" class="btn-quiet-sm" id="timeline-unlock-btn" aria-label="Unlock timeline">Unlock</button>
+            </div>
+
+            <!-- Expanded Unlocked Controls -->
+            <div class="timeline-unlocked-body" id="timeline-unlocked-body" hidden>
+              <div class="scrubber-row">
+                <label class="sr-only" for="timeline-scrubber">Timeline step</label>
+                <input type="range" id="timeline-scrubber" class="atelier-range" min="1" max="233" value="1" aria-label="Timeline step" disabled>
+                <span class="scrubber-pct" id="timeline-pct">0%</span>
+              </div>
+              <div class="timeline-actions">
+                <button type="button" class="btn-quiet" id="btn-play" aria-label="Play timeline" disabled>Play</button>
+                <button type="button" class="btn-quiet" id="btn-reset" aria-label="Reset to step 1" disabled>Reset</button>
+                <button type="button" class="btn-quiet" id="btn-finish" aria-label="Jump to final step" disabled>Finish</button>
+              </div>
+            </div>
+
+            <!-- Inline Confirmation Banner right next to Reset/Finish (UX2-10, P3) -->
+            <div class="inline-action-banner banner-confirm" id="confirm-jump-banner" role="alert" hidden>
+              <span id="confirm-jump-text"></span>
+              <div class="banner-btns">
+                <button type="button" class="btn-danger-sm" id="btn-confirm-jump">Confirm</button>
+                <button type="button" class="btn-quiet-sm" id="btn-cancel-jump">Cancel</button>
+              </div>
+            </div>
+
+            <!-- Inline Undo Banner (never stacked with Confirmation! P3) -->
+            <div class="inline-action-banner banner-undo" id="undo-banner" role="status" hidden>
+              <span id="undo-banner-text"></span>
+              <div class="banner-btns">
+                <button type="button" class="btn-accent-sm" id="btn-undo-jump">Undo</button>
+                <button type="button" class="btn-quiet-sm" id="btn-dismiss-undo" aria-label="Dismiss undo notice">Dismiss</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- Sticky Mobile Thumb Stepper Bar (visible on <= 740px phones, UX2-05) -->
+      <div class="mobile-thumb-bar" id="mobile-thumb-bar" aria-label="Quick row stepper">
+        <button type="button" class="thumb-btn thumb-prev" id="mobile-step-prev" aria-label="Previous row (thumb bar)">
+          <svg class="icon-svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+        </button>
+        <div class="thumb-status">
+          <span class="yarn-dot" id="mobile-thumb-dot"></span>
+          <span class="thumb-row-label" id="mobile-thumb-label"></span>
+        </div>
+        <button type="button" class="thumb-btn thumb-next" id="mobile-step-next" aria-label="Next row (thumb bar)">
+          <span>+ Next Row</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- =============================================================== -->
+    <!-- MODE 2: PLANNING                                                -->
+    <!-- =============================================================== -->
+    <section id="panel-planning" class="mode-panel" aria-label="Planning Mode workspace" hidden>
+      <div class="planning-layout">
+        <!-- Left: Full Finished Garment Preview -->
+        <div class="planning-preview-col">
+          <div class="surface-card preview-card">
+            <div class="card-toolbar">
+              <div>
+                <p class="eyebrow-meta" id="planning-project-subtitle">Full finished garment preview</p>
+                <h2 class="editorial-heading" id="planning-project-title">Lille Stribe (6m)</h2>
+              </div>
+              <span class="quiet-meta" id="planning-saved-step-note"></span>
+            </div>
+            <div class="garment-stage planning-stage" id="planning-garment-stage"></div>
+            <div class="planning-imported-meta" id="planning-imported-meta" hidden></div>
+          </div>
+        </div>
+
+        <!-- Right: Stripe Rhythm + Stash-Linked Yarn Budget (compact for 1280x800 P5) -->
+        <div class="planning-controls-col">
+          <!-- Stripe Rhythm Card (hidden for non-striped imported patterns) -->
+          <section class="surface-card stripe-card" id="planning-stripe-card" aria-label="Stripe rhythm">
+            <div class="section-head-compact">
+              <h2 class="card-title">Stripe Rhythm</h2>
+              <div class="preset-group" role="group" aria-label="Stripe ratio presets">
+                <button type="button" class="preset-btn" data-main="10" data-stripe="2">10 / 2</button>
+                <button type="button" class="preset-btn" data-main="8" data-stripe="2">8 / 2</button>
+                <button type="button" class="preset-btn" data-main="6" data-stripe="2">6 / 2</button>
+              </div>
+            </div>
+
+            <div class="stripe-sliders">
+              <div class="slider-field">
+                <div class="slider-label-row">
+                  <label for="slider-main-rows">Main yarn rows (Color A)</label>
+                  <span class="slider-val" id="val-main-rows">10</span>
+                </div>
+                <input type="range" id="slider-main-rows" class="atelier-range" min="2" max="14" value="10" aria-label="Main yarn rows (Color A)">
+              </div>
+              <div class="slider-field">
+                <div class="slider-label-row">
+                  <label for="slider-stripe-rows">Stripe yarn rows (Color B)</label>
+                  <span class="slider-val" id="val-stripe-rows">2</span>
+                </div>
+                <input type="range" id="slider-stripe-rows" class="atelier-range" min="1" max="6" value="2" aria-label="Stripe yarn rows (Color B)">
+              </div>
+            </div>
+
+            <div class="stripe-summary-row" id="stripe-summary-row">
+              <span class="stripe-counts" id="stripe-counts-text"></span>
+              <span class="ending-status" id="clean-ending-status"></span>
+            </div>
+          </section>
+
+          <!-- Yarn Budget Card (Pill Detox UX2-06 & UX2-11) -->
+          <section class="surface-card budget-card" id="planning-budget-card" aria-label="Yarn budget">
+            <div class="section-head-compact">
+              <div>
+                <h2 class="card-title">Yarn Budget</h2>
+                <p class="budget-calibration-note" id="budget-calibration-note">Default calibration: 4.2 m/g · +10% safety buffer</p>
+              </div>
+              <div class="budget-total-summary" id="budget-total-summary"></div>
+            </div>
+
+            <div class="budget-roles" id="budget-roles">
+              <!-- Three persistent role cards so <input> elements are NEVER recreated (UX-01, P8) -->
+              <div class="role-row" data-role="main" id="role-card-main">
+                <div class="role-head">
+                  <div class="role-title-wrap">
+                    <span class="yarn-dot dot-main"></span>
+                    <span class="role-name">Main</span>
+                    <span class="role-req" id="req-main"></span>
+                  </div>
+                  <span class="status-tag" id="status-main">Pass</span>
+                </div>
+                <div class="slim-track"><div class="slim-fill" id="bar-main"></div></div>
+                <div class="role-controls">
+                  <div class="role-select-wrap">
+                    <label class="field-mini-label" for="link-select-main">Linked stash yarn</label>
+                    <div class="select-with-unlink">
+                      <select id="link-select-main" class="atelier-select" aria-label="Main linked stash yarn"></select>
+                      <button type="button" class="btn-unlink" id="unlink-main" aria-label="Unlink Main yarn" hidden>Unlink</button>
+                    </div>
+                  </div>
+                  <div class="role-grams-wrap">
+                    <label class="field-mini-label" for="onhand-main">On hand (g)</label>
+                    <input type="number" id="onhand-main" class="atelier-num-input" min="0" step="0.5" inputmode="decimal" aria-label="Main yarn on hand (g)">
+                  </div>
+                </div>
+                <p class="role-inline-note" id="note-main" hidden></p>
+              </div>
+
+              <div class="role-row" data-role="stripe" id="role-card-stripe">
+                <div class="role-head">
+                  <div class="role-title-wrap">
+                    <span class="yarn-dot dot-stripe"></span>
+                    <span class="role-name">Stripe</span>
+                    <span class="role-req" id="req-stripe"></span>
+                  </div>
+                  <span class="status-tag" id="status-stripe">Pass</span>
+                </div>
+                <div class="slim-track"><div class="slim-fill" id="bar-stripe"></div></div>
+                <div class="role-controls">
+                  <div class="role-select-wrap">
+                    <label class="field-mini-label" for="link-select-stripe">Linked stash yarn</label>
+                    <div class="select-with-unlink">
+                      <select id="link-select-stripe" class="atelier-select" aria-label="Stripe linked stash yarn"></select>
+                      <button type="button" class="btn-unlink" id="unlink-stripe" aria-label="Unlink Stripe yarn" hidden>Unlink</button>
+                    </div>
+                  </div>
+                  <div class="role-grams-wrap">
+                    <label class="field-mini-label" for="onhand-stripe">On hand (g)</label>
+                    <input type="number" id="onhand-stripe" class="atelier-num-input" min="0" step="0.5" inputmode="decimal" aria-label="Stripe yarn on hand (g)">
+                  </div>
+                </div>
+                <p class="role-inline-note" id="note-stripe" hidden></p>
+              </div>
+
+              <div class="role-row" data-role="trim" id="role-card-trim">
+                <div class="role-head">
+                  <div class="role-title-wrap">
+                    <span class="yarn-dot dot-trim"></span>
+                    <span class="role-name">Trim</span>
+                    <span class="role-req" id="req-trim"></span>
+                  </div>
+                  <span class="status-tag" id="status-trim">Pass</span>
+                </div>
+                <div class="slim-track"><div class="slim-fill" id="bar-trim"></div></div>
+                <div class="role-controls">
+                  <div class="role-select-wrap">
+                    <label class="field-mini-label" for="link-select-trim">Linked stash yarn</label>
+                    <div class="select-with-unlink">
+                      <select id="link-select-trim" class="atelier-select" aria-label="Trim linked stash yarn"></select>
+                      <button type="button" class="btn-unlink" id="unlink-trim" aria-label="Unlink Trim yarn" hidden>Unlink</button>
+                    </div>
+                  </div>
+                  <div class="role-grams-wrap">
+                    <label class="field-mini-label" for="onhand-trim">On hand (g)</label>
+                    <input type="number" id="onhand-trim" class="atelier-num-input" min="0" step="0.5" inputmode="decimal" aria-label="Trim yarn on hand (g)">
+                  </div>
+                </div>
+                <p class="role-inline-note" id="note-trim" hidden></p>
+              </div>
+            </div>
+            <p class="inline-error" id="budget-error" role="alert" hidden></p>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <!-- =============================================================== -->
+    <!-- MODE 3: STASH (Tactile Yarn Shelf + Header Action Drawers)      -->
+    <!-- =============================================================== -->
+    <section id="panel-stash" class="mode-panel" aria-label="Yarn Stash workspace" hidden>
+      <div class="workspace-header-bar">
+        <div>
+          <h2 class="editorial-heading">Yarn Stash</h2>
+          <p class="quiet-meta" id="stash-skein-meta">36 entries · 39 estimated skeins</p>
+        </div>
+        <div class="toolbar-actions">
+          <button type="button" class="btn-primary" id="btn-open-add-yarn">
+            <svg class="icon-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+            <span>+ Add Yarn</span>
+          </button>
+          <button type="button" class="btn-secondary" id="btn-open-backup">
+            <svg class="icon-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+            <span>Backup &amp; Restore</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Unified Interactive Summary + Filter Bar (UX2-04, UX2-11 — zero duplicate KPI wall) -->
+      <div class="stash-filter-bar surface-card">
+        <div class="filter-chips" id="stash-filter-chips" role="group" aria-label="Filter stash by confidence">
+          <button type="button" class="filter-chip is-active" data-filter="all" id="filter-all">All <span class="chip-count" id="count-all">36</span></button>
+          <button type="button" class="filter-chip" data-filter="confirmed" id="filter-confirmed">Confirmed <span class="chip-count" id="count-confirmed">5</span></button>
+          <button type="button" class="filter-chip" data-filter="partial" id="filter-partial">Partial <span class="chip-count" id="count-partial">2</span></button>
+          <button type="button" class="filter-chip" data-filter="obscured" id="filter-obscured">Obscured <span class="chip-count" id="count-obscured">5</span></button>
+          <button type="button" class="filter-chip" data-filter="unlabeled" id="filter-unlabeled">Unlabeled <span class="chip-count" id="count-unlabeled">24</span></button>
+          <button type="button" class="filter-chip chip-gauge" id="filter-gauge-match" aria-pressed="false">3.0 mm match</button>
+        </div>
+        <div class="search-field">
+          <svg class="icon-svg search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <label class="sr-only" for="stash-search-input">Search yarn stash</label>
+          <input type="search" id="stash-search-input" class="atelier-input search-input" placeholder="Search brand, color, YRN ID, location…">
+        </div>
+      </div>
+
+      <p class="status-feedback" id="stash-feedback" role="status" hidden></p>
+
+      <!-- Full-Width 2-Column Tactile Yarn Gallery (NO permanent sidebar!) -->
+      <div class="stash-gallery" id="stash-gallery" aria-label="Yarn stash entries"></div>
+    </section>
+
+    <!-- =============================================================== -->
+    <!-- MODE 4: PROJECTS                                                -->
+    <!-- =============================================================== -->
+    <section id="panel-projects" class="mode-panel" aria-label="Projects workspace" hidden>
+      <div class="workspace-header-bar">
+        <div>
+          <h2 class="editorial-heading">Projects</h2>
+          <p class="quiet-meta" id="projects-summary-meta">Manage concurrent knits, parametric raglans, and private local patterns</p>
+        </div>
+        <div class="toolbar-actions">
+          <button type="button" class="btn-primary" id="btn-open-parametric">+ New Parametric Raglan</button>
+          <button type="button" class="btn-secondary" id="btn-open-import">Import Local Pattern</button>
+        </div>
+      </div>
+
+      <p class="status-feedback" id="projects-feedback" role="status" hidden></p>
+
+      <!-- Full-Width Project Gallery -->
+      <div class="projects-gallery" id="projects-gallery" aria-label="Saved knitting projects"></div>
+    </section>
+  </main>
+
+  <!-- ================================================================= -->
+  <!-- SLIDE-OVER DRAWER / MODAL SYSTEM                                  -->
+  <!-- ================================================================= -->
+  <div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+
+  <aside class="atelier-drawer" id="atelier-drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" hidden>
+    <div class="drawer-header">
+      <div>
+        <p class="eyebrow-meta" id="drawer-eyebrow"></p>
+        <h2 class="editorial-heading" id="drawer-title"></h2>
+      </div>
+      <button type="button" class="btn-icon-close" id="drawer-close-btn" aria-label="Close drawer">
+        <svg class="icon-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+
+    <div class="drawer-body">
+      <!-- DRAWER 1: ADD YARN -->
+      <form id="form-add-yarn" class="drawer-form" hidden novalidate>
+        <div class="form-grid-2">
+          <div class="form-field">
+            <label for="add-yarn-color">Color description *</label>
+            <input type="text" id="add-yarn-color" class="atelier-input" required placeholder="e.g. Oatmeal heather">
+          </div>
+          <div class="form-field">
+            <label for="add-yarn-texture">Texture / weight class *</label>
+            <input type="text" id="add-yarn-texture" class="atelier-input" required placeholder="e.g. Smooth / Fingering">
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-field">
+            <label for="add-yarn-location">Storage location *</label>
+            <input type="text" id="add-yarn-location" class="atelier-input" required placeholder="e.g. Basket - Sofa">
+          </div>
+          <div class="form-field">
+            <label for="add-yarn-qty">Estimated skeins *</label>
+            <input type="number" id="add-yarn-qty" class="atelier-input" min="0.5" step="0.5" value="1" required>
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-field">
+            <label for="add-yarn-confidence">Identification confidence</label>
+            <select id="add-yarn-confidence" class="atelier-select">
+              <option value="unlabeled">Unlabeled</option>
+              <option value="obscured">Obscured label</option>
+              <option value="partial">Partial label</option>
+              <option value="confirmed">Confirmed label</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="add-yarn-grams">Weighed grams (optional)</label>
+            <input type="number" id="add-yarn-grams" class="atelier-input" min="0" step="0.5" placeholder="Leave blank if unweighed">
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="add-yarn-ref">Verified Nordic reference yarn (optional)</label>
+          <select id="add-yarn-ref" class="atelier-select"></select>
+        </div>
+        <div class="form-field">
+          <label for="add-yarn-notes">Notes (optional)</label>
+          <input type="text" id="add-yarn-notes" class="atelier-input" placeholder="Photo reference or deduplication note">
+        </div>
+        <p class="inline-error" id="add-yarn-error" role="alert" hidden></p>
+        <div class="drawer-footer">
+          <button type="button" class="btn-quiet" data-close-drawer>Cancel</button>
+          <button type="submit" class="btn-primary">Add Yarn</button>
+        </div>
+      </form>
+
+      <!-- DRAWER 2: IDENTIFY / EDIT YARN -->
+      <form id="form-edit-yarn" class="drawer-form" hidden novalidate>
+        <input type="hidden" id="edit-yarn-id">
+        <div class="form-field">
+          <label for="edit-yarn-ref">Identify from Verified Nordic Reference Catalog</label>
+          <select id="edit-yarn-ref" class="atelier-select"></select>
+          <p class="field-help">Selecting a verified Nordic yarn promotes this entry to Confirmed with verified meterage and gauge.</p>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-field">
+            <label for="edit-yarn-grams">Weighed grams (g)</label>
+            <input type="number" id="edit-yarn-grams" class="atelier-input" min="0" step="0.5" placeholder="Optional scale weight">
+          </div>
+          <div class="form-field">
+            <label for="edit-yarn-qty">Estimated skeins</label>
+            <input type="number" id="edit-yarn-qty" class="atelier-input" min="0.5" step="0.5" required>
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-field">
+            <label for="edit-yarn-color">Color description</label>
+            <input type="text" id="edit-yarn-color" class="atelier-input" required>
+          </div>
+          <div class="form-field">
+            <label for="edit-yarn-texture">Texture / weight class</label>
+            <input type="text" id="edit-yarn-texture" class="atelier-input">
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-field">
+            <label for="edit-yarn-confidence">Confidence</label>
+            <select id="edit-yarn-confidence" class="atelier-select">
+              <option value="confirmed">Confirmed</option>
+              <option value="partial">Partial</option>
+              <option value="obscured">Obscured</option>
+              <option value="unlabeled">Unlabeled</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="edit-yarn-location">Storage location</label>
+            <input type="text" id="edit-yarn-location" class="atelier-input">
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="edit-yarn-notes">Notes</label>
+          <input type="text" id="edit-yarn-notes" class="atelier-input">
+        </div>
+        <p class="inline-error" id="edit-yarn-error" role="alert" hidden></p>
+        <div class="drawer-footer">
+          <button type="button" class="btn-quiet" data-close-drawer>Cancel</button>
+          <button type="submit" class="btn-primary">Save Yarn</button>
+        </div>
+      </form>
+
+      <!-- DRAWER 3: BACKUP & RESTORE -->
+      <div id="drawer-backup" class="drawer-section" hidden>
+        <div class="backup-block">
+          <h3 class="sub-heading">Export Portable Snapshot</h3>
+          <p class="quiet-body">Download one self-contained JSON backup carrying every project, active row progress, stripe rhythm, role link, and your complete yarn stash.</p>
+          <button type="button" class="btn-primary" id="btn-export-snapshot">
+            <svg class="icon-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+            <span>Export Backup</span>
+          </button>
+        </div>
+
+        <hr class="whisper-divider">
+
+        <div class="backup-block">
+          <h3 class="sub-heading">Restore Workspace Snapshot</h3>
+          <p class="quiet-body">Validates the entire backup before replacing workspace state. Corrupted or malformed files are rejected safely without altering your current progress.</p>
+          <label class="file-dropzone" for="input-import-snapshot" id="snapshot-dropzone">
+            <svg class="icon-svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+            <span class="dropzone-title" id="dropzone-filename">Choose a workspace snapshot (.json)</span>
+            <span class="dropzone-hint">Supports multi-project v2 and Slice 02 v1 backups</span>
+            <input type="file" id="input-import-snapshot" class="sr-only" accept=".json,application/json" aria-label="Workspace snapshot file">
+          </label>
+          <div class="drawer-footer">
+            <button type="button" class="btn-primary" id="btn-import-snapshot">Import Backup</button>
+          </div>
+          <p class="inline-error" id="backup-error" role="alert" hidden></p>
+          <p class="inline-success" id="backup-success" role="status" hidden></p>
+        </div>
+      </div>
+
+      <!-- DRAWER 4: FIND PATTERNS FOR THIS YARN (DISCOVERY) -->
+      <div id="drawer-discover" class="drawer-section" hidden>
+        <div class="discover-yarn-summary" id="discover-yarn-summary"></div>
+        <div class="discover-launchers" id="discover-launchers"></div>
+        <h3 class="sub-heading">Curated Nordic &amp; International Pattern Catalogs</h3>
+        <p class="quiet-body">Reference links open directly in the publisher's catalog. Neuloa never scrapes or republishes copyrighted external instructions.</p>
+        <div class="discover-catalog-list" id="discover-catalog-list"></div>
+      </div>
+
+      <!-- DRAWER 5: NEW PARAMETRIC RAGLAN -->
+      <form id="form-parametric" class="drawer-form" hidden novalidate>
+        <p class="quiet-body">Generate a Neuloa-owned, stitch-conserved top-down seamless raglan sweater scaled to your exact gauge and needle size.</p>
+        <div class="form-field">
+          <label for="param-title">Project title *</label>
+          <input type="text" id="param-title" class="atelier-input" required placeholder="e.g. Nordic DK Raglan">
+        </div>
+        <div class="form-grid-2">
+          <div class="form-field">
+            <label for="param-size">Size preset *</label>
+            <select id="param-size" class="atelier-select">
+              <option value="6m">6m (68 cl)</option>
+              <option value="12m">12m (80 cl)</option>
+              <option value="2y">2y (92 cl)</option>
+              <option value="adult_s">Adult S</option>
+              <option value="adult_m" selected>Adult M</option>
+              <option value="adult_l">Adult L</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="param-needle">Main needle size (mm) *</label>
+            <input type="number" id="param-needle" class="atelier-input" step="0.25" value="4.0" required>
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-field">
+            <label for="param-gauge-sts">Stitch gauge (sts / 10 cm) *</label>
+            <input type="number" id="param-gauge-sts" class="atelier-input" step="0.5" value="21" required>
+          </div>
+          <div class="form-field">
+            <label for="param-gauge-rows">Row gauge (rows / 10 cm) *</label>
+            <input type="number" id="param-gauge-rows" class="atelier-input" step="0.5" value="28" required>
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-field">
+            <label for="param-main-rows">Main stripe rows (2–14)</label>
+            <input type="number" id="param-main-rows" class="atelier-input" min="2" max="14" value="8">
+          </div>
+          <div class="form-field">
+            <label for="param-stripe-rows">Contrast stripe rows (1–6)</label>
+            <input type="number" id="param-stripe-rows" class="atelier-input" min="1" max="6" value="2">
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="param-prelink">Pre-link Main stash yarn (optional)</label>
+          <select id="param-prelink" class="atelier-select"></select>
+        </div>
+        <p class="inline-error" id="param-error" role="alert" hidden></p>
+        <div class="drawer-footer">
+          <button type="button" class="btn-quiet" data-close-drawer>Cancel</button>
+          <button type="submit" class="btn-primary">Generate Raglan Project</button>
+        </div>
+      </form>
+
+      <!-- DRAWER 6: IMPORT LOCAL PATTERN -->
+      <form id="form-import-pattern" class="drawer-form" hidden novalidate>
+        <div class="privacy-notice">
+          <strong>Private Local Workspace:</strong> Imported pattern notes stay strictly in your own local workspace and are never scraped or republished.
+        </div>
+        <div class="form-grid-2">
+          <div class="form-field">
+            <label for="imp-title">Pattern title *</label>
+            <input type="text" id="imp-title" class="atelier-input" required placeholder="e.g. DROPS 260-25 Nordic Pullover">
+          </div>
+          <div class="form-field">
+            <label for="imp-publisher">Publisher or source *</label>
+            <select id="imp-publisher" class="atelier-select"></select>
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-field">
+            <label for="imp-weight">Yarn weight or DROPS Yarn Group</label>
+            <input type="text" id="imp-weight" class="atelier-input" placeholder="e.g. Yarn Group B (DK)">
+          </div>
+          <div class="form-field">
+            <label for="imp-link">Optional pattern reference link</label>
+            <input type="url" id="imp-link" class="atelier-input" placeholder="https://...">
+          </div>
+        </div>
+        <div class="form-grid-3">
+          <div class="form-field">
+            <label for="imp-gauge-sts">Stitch gauge *</label>
+            <input type="number" id="imp-gauge-sts" class="atelier-input" step="0.5" value="21" required>
+          </div>
+          <div class="form-field">
+            <label for="imp-gauge-rows">Row gauge *</label>
+            <input type="number" id="imp-gauge-rows" class="atelier-input" step="0.5" value="28" required>
+          </div>
+          <div class="form-field">
+            <label for="imp-needle">Needle (mm) *</label>
+            <input type="number" id="imp-needle" class="atelier-input" step="0.25" value="4.0" required>
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="imp-prelink">Pre-link Main stash yarn (optional)</label>
+          <select id="imp-prelink" class="atelier-select"></select>
+        </div>
+
+        <div class="sections-builder">
+          <div class="sections-builder-head">
+            <span class="sub-heading">Ordered Pattern Sections *</span>
+            <button type="button" class="btn-quiet-sm" id="btn-add-import-section">+ Add Section</button>
+          </div>
+          <div id="import-sections-list" class="import-sections-list"></div>
+
+          <details class="quick-paste-details">
+            <summary class="abbr-summary">Quick paste helper (Section | Rows | Instructions)</summary>
+            <textarea id="imp-quick-paste" class="atelier-textarea" rows="3" placeholder="Neckband | 8 | Work 1x1 rib in the round&#10;Yoke | 42 | Increase evenly around raglan markers&#10;Body | 60 | Knit straight to hem"></textarea>
+            <button type="button" class="btn-quiet-sm" id="btn-parse-quick-paste">Apply pasted sections</button>
+          </details>
+        </div>
+
+        <p class="inline-error" id="imp-error" role="alert" hidden></p>
+        <div class="drawer-footer">
+          <button type="button" class="btn-quiet" data-close-drawer>Cancel</button>
+          <button type="submit" class="btn-primary">Import Local Pattern</button>
+        </div>
+      </form>
+    </div>
+  </aside>
+
+  <script src="./sql-wasm-browser.js"></script>
+  <script src="./static-api.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
